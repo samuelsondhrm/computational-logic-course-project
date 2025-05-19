@@ -1,0 +1,27 @@
+:- dynamic pokemon_data/6.
+:- dynamic skill_data/4.
+
+% Pokemon Data
+pokemon_data(charmander, common, fire, 35, 15, 10, scratch, ember).
+pokemon_data(squirtle, common, water, 40, 12, 15, tackle, water_gun).
+pokemon_data(pidgey, common, flying, 30, 14, 10, tackle, gust).
+pokemon_data(charmeleon, common, fire, 65, 30, 25, ember, fire_spin).
+pokemon_data(wartortle, common, water, 70, 27, 30, water_gun, bubble).
+pokemon_data(pikachu, rare, electric, 30, 16, 10, thunder_shock, quick_attack).
+pokemon_data(geodude, rare, rock, 30, 20, 25, tackle, rock_throw).
+pokemon_data(snorlax, epic, normal, 70, 30, 20, tackle, rest).
+pokemon_data(articuno, legendary, ice, 60, 28, 35, gust, ice_shard)
+
+% Skill Data
+skill_data(tackle, normal, 35, _).
+skill_data(scratch, normal, 35, _).
+skill_data(ember, fire, 40, burn(3, 2, 10)).
+skill_data(water_gun, water, 40, _).
+skill_data(gust, flying, 35, _).
+skill_data(fire_spin, fire, 35, burn(5, 2, 100)).
+skill_data(bubble, water, 30, atk(3, 10)).
+skill_data(thunder_shock, electric, 40, paralyze(10)).
+skill_data(quick_attack, normal, 30, attack_first).
+skill_data(rock_throw, rock, 50, _).
+skill_data(rest, normal, 0, heal(50)).
+skill_data(ice_shard, ice, 40, attack_first).
