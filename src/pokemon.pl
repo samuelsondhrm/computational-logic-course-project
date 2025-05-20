@@ -1,9 +1,10 @@
 :- dynamic pokemon_data/6.
 :- dynamic skill_data/4.
+:- include('rumus.pl').
 
-% Pokemon Data
-pokemon_data(charmander, common, fire, [35, 15, 10], [scratch, ember]).
-pokemon_data(squirtle, common, water, [40, 12, 15], {tackle, water_gun}).
+% Format: pokemon_data(Species, Rarity, Type, [BaseStats], [Skill1, Skill2], evolusi(Ke, Level))
+pokemon_data(charmander, common, fire, [35, 15, 10], [scratch, ember], evolusi(charmeleon, 15)).
+pokemon_data(squirtle, common, water, [40, 12, 15], [tackle, water_gun], evolusi(wartortle, 15)).
 pokemon_data(pidgey, common, flying, [30, 14, 10], [tackle, gust]).
 pokemon_data(charmeleon, common, fire, [65, 30, 25], [ember, fire_spin]).
 pokemon_data(wartortle, common, water, [70, 27, 30], [water_gun, bubble]).
@@ -12,7 +13,7 @@ pokemon_data(geodude, rare, rock, [30, 20, 25], [tackle, rock_throw]).
 pokemon_data(snorlax, epic, normal, [70, 30, 20], [tackle, rest]).
 pokemon_data(articuno, legendary, ice, [60, 28, 35], [gust, ice_shard])
 
-% Skill Data
+% Format: skill_data(SkillName, Type, Power, BonusEffect())
 skill_data(tackle, normal, 35, none).
 skill_data(scratch, normal, 35, none).
 skill_data(ember, fire, 40, burn(3, 2, 0.1)).
