@@ -26,3 +26,9 @@ skill_data(quick_attack, normal, 30, attack_first).
 skill_data(rock_throw, rock, 50, none).
 skill_data(rest, normal, 0, heal(0.4)).
 skill_data(ice_shard, ice, 40, attack_first).
+
+% Pool rarity dengan starter
+rarity_pool(common, [charmander, squirtle, pidgey, charmeleon, wartortle]).
+rarity_pool(rare, [pikachu, geodude]).
+rarity_pool(epic, [snoriax]).
+rarity_pool(legendary, [articuno]).
