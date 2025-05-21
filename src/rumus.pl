@@ -1,6 +1,6 @@
-:- dynamic (effectiveness/3).
-:- dynamic base_exp_level/2
-:- dynamic base_exp_given/2
+:- dynamic(effectiveness/3).
+:- dynamic(base_exp_level/2).
+:- dynamic(base_exp_given/2).
 
 % Format: effectiveness(TipeSerangan, [TipeDefend], Multiply).
 effectiveness(fire, [ice], 1.5).
@@ -13,7 +13,7 @@ effectiveness(flying, [electric, rock, ice], 0.5).
 effectiveness(rock, [fire, flying, ice], 1.5).
 effectiveness(rock, [water, rock], 0.5).
 effectiveness(ice, [flying], 1.5).
-effectiveness(ice, [fire, rock, water, ice], 0.5)
+effectiveness(ice, [fire, rock, water, ice], 0.5).
 effectiveness(normal, [rock], 0.5).
 
 % Format: base_exp_level(Rarity, BaseExp)
