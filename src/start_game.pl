@@ -1,52 +1,83 @@
+:- include('shared.pl').
 :- include('pokemon.pl').
-:- include('game_state,pl').
 :- include('rumus.pl').
+:- include('map.pl').
+:- include('battle_mechanics.pl').
+:- include('movement.pl').
+:- include('game_state.pl').
 
+% Inisialisasi permainan
 start_game :-
+    % Meminta input nama pemain
+    write('Masukkan nama pemain: '), nl,
+    read_line_to_string(user_input, PlayerName),
+    assertz(player_name(PlayerName)),
+    
     % Hapus semua data lama
     retractall(game_state(_,_)),
     retractall(battle_state(_,_,_)),
     retractall(pokemon_party(_,_)),
+    retractall(party_pokemon(_,_,_,_,_,_,_)),
+    retractall(inventory_pokemon(_,_,_,_,_,_,_)),
     retractall(inventory(_,_)),
     retractall(active_effect(_,_,_)),
-
+    retractall(player_name(_)),
+    retractall(cell(_,_,_)),
+    retractall(hidden_pokemon(_,_,_,_)),
+    retractall(player_position(_, _)),
+    retractall(movement_left(_)),
+    retractall(in_battle(_)),
+    retractall(active_pokemon(_, _)),
+    retractall(pokemon_hp(_, _)),
+    retractall(defending(_)),
+    retractall(player_pokemon(_)),
+    retractall(current_player_party(_)),
+    retractall(current_active_pokemon(_)),
+    retractall(current_opponent(_)),
+    
     % Set state awal
-    asserta(game_state(explore, 20)),
+    assertz(game_state(explore, 20)),
     
-    % Tambahkan 2 Pokemon starter
-    asserta(pokemon_party(2, [
-        pokemon(charmander, 5, 35, 15, 10, [scratch]),
-        pokemon(squirtle, 5, 40, 12, 15, [tackle])
-    ])),
+    % Inisialisasi inventory dengan 20 Poké Ball
+    assertz(inventory(pokeball, 20)),
     
-    % Set inventory awal
-    asserta(inventory(pokeball, 20)),
+    % Generate peta menggunakan initialize_map dari map.pl
+    initialize_map,
     
-    % Generate peta (contoh sederhana)
-    asserta(map(4,4, player)),  % Posisi pemain
-    asserta(map(3,3, grass)),    % Contoh rumput
-    asserta(map(5,5, pokemon(pidgey,8))), % Pokemon liar
+    % Memilih Pokémon starter
+    choose_starters,
+    
+    % Tampilkan peta awal
+    showMap.
 
-
+% Pilih Pokémon starter
 choose_starters :-
-    write('Pilih 2 Pokemon starter (common):'), nl,
+    write('Pilih 2 Pokémon starter (common):'), nl,
     find_common_pokemon(Pool),
     display_pokemon_list(Pool, 1),
     nl,
     get_two_valid_choices(Pool, Choices),
     create_starter_pokemon(Choices, StarterPokemons),
-    retract(pokemon_party(_, _)),
-    asserta(pokemon_party(2, StarterPokemons)).
+    retractall(pokemon_party(_, _)),
+    retractall(party_pokemon(_,_,_,_,_,_,_)),
+    assertz(pokemon_party(2, StarterPokemons)),
+    assert_party_pokemon(StarterPokemons),
+    % Inisialisasi player_pokemon untuk battle_mechanics.pl
+    retractall(player_pokemon(_)),
+    assert_player_pokemon(StarterPokemons).
 
-% Mencari semua Pokemon common
+% Mencari semua Pokémon common
 find_common_pokemon(Pool) :-
-    findall(pokemon(Species, Level, HP, ATK, DEF, Skills),
-        (pokemon_species(Species, common, _, BaseStats, Skills, _),
+    findall(pokemon(Species, Level, HP, MaxHP, ATK, DEF, [Skill]),
+        (pokemon_data(Species, common, _, [BaseHP,BaseATK,BaseDEF], [Skill|_], _),
          Level = 5,
-         calculate_stats(BaseStats, Level, [HP, ATK, DEF])),
+         MaxHP is BaseHP + (Level * 2),  % HP = BaseHP + (Level * 2)
+         HP is MaxHP,                    % Initial HP = MaxHP
+         ATK is BaseATK + Level,         % ATK = BaseATK + Level
+         DEF is BaseDEF + Level),        % DEF = BaseDEF + Level
         Pool).
 
-% Menampilkan list Pokemon dengan nomor
+% Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).
 display_pokemon_list([P|Rest], N) :-
     write(N), write('. '),
@@ -54,9 +85,9 @@ display_pokemon_list([P|Rest], N) :-
     N1 is N + 1,
     display_pokemon_list(Rest, N1).
 
-print_pokemon_info(pokemon(Species, Lv, HP, ATK, DEF, _)) :-
+print_pokemon_info(pokemon(Species, Lv, HP, MaxHP, ATK, DEF, _)) :-
     write(Species), write(' (Lv '), write(Lv), write(')'),
-    write(' [HP: '), write(HP), 
+    write(' [HP: '), write(HP), write('/'), write(MaxHP), 
     write(' | ATK: '), write(ATK),
     write(' | DEF: '), write(DEF), write(']'), nl.
 
@@ -76,14 +107,28 @@ get_two_valid_choices(Pool, [C1,C2]) :-
     nth1(N1, Pool, C1),
     nth1(N2, Pool, C2).
 
-% Membuat instance Pokemon starter
-create_starter_pokemon([P1,P2], [pokemon(S1,5,HP1,ATK1,DEF1,[Skill1]), 
-                               pokemon(S2,5,HP2,ATK2,DEF2,[Skill2])]) :-
-    pokemon_species(S1, common, _, [BHP1,BATK1,BDEF1], [Skill1|_], _),
-    HP1 is BHP1 + 10,  % Base HP + (5*2)
-    ATK1 is BATK1 + 5, % Base ATK + 5
-    DEF1 is BDEF1 + 5, % Base DEF + 5
-    pokemon_species(S2, common, _, [BHP2,BATK2,BDEF2], [Skill2|_], _),
-    HP2 is BHP2 + 10,
+% Membuat instance Pokémon starter
+create_starter_pokemon([P1,P2], [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]), 
+                               pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,[Skill2])]) :-
+    pokemon_data(S1, common, _, [BHP1,BATK1,BDEF1], [Skill1|_], _),
+    MaxHP1 is BHP1 + (5 * 2),  % Base HP + (Level * 2)
+    HP1 is MaxHP1,             % Initial HP = MaxHP
+    ATK1 is BATK1 + 5,         % Base ATK + Level
+    DEF1 is BDEF1 + 5,         % Base DEF + Level
+    pokemon_data(S2, common, _, [BHP2,BATK2,BDEF2], [Skill2|_], _),
+    MaxHP2 is BHP2 + (5 * 2),
+    HP2 is MaxHP2,
     ATK2 is BATK2 + 5,
     DEF2 is BDEF2 + 5.
+
+% Menambahkan Pokémon starter ke party_pokemon/7
+assert_party_pokemon([]).
+assert_party_pokemon([pokemon(Species,Level,HP,MaxHP,ATK,DEF,Skills)|Rest]) :-
+    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
+    assert_party_pokemon(Rest).
+
+% Menambahkan Pokémon starter ke player_pokemon untuk battle_mechanics.pl
+assert_player_pokemon([]).
+assert_player_pokemon([pokemon(Species,_,_,_,_,_,_)|Rest]) :-
+    assertz(player_pokemon(Species)),
+    assert_player_pokemon(Rest).

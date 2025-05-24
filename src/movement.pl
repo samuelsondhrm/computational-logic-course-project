@@ -1,7 +1,6 @@
-:- dynamic(player_position/2, movement_left/1, party_pokemon/7, inventory_pokemon/7, inventory/2).
-:- include('map.pl').          % Mengakses cell/3 dan hidden_pokemon/5 dari map.pl
-:- include('battle_mechanics.pl').  % Mengakses start_battle/2 dari battle_mechanics.pl
-:- include('inventory.pl').    % Mengakses inventory/2 dari inventory.pl
+:- include('dynamic.pl').
+:- include('pokemon.pl').
+:- include('battle_mechanics.pl').
 
 /* FITUR TERSEDIA */
 % Menggerakkan Player ke kanan {moveRight.}
@@ -67,7 +66,7 @@ heal_pokemon :-
     ).
 
 heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills) :-
-    NewHP is min(MaxHP, HP + (MaxHP * 0.2)),  % Menambahkan 20% dari MaxHP ke HP saat ini
+    NewHP is min(MaxHP, HP + floor(MaxHP * 0.2)),  % Menambahkan 20% dari MaxHP
     (   retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
         assertz(party_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills))
     ;   retract(inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
@@ -77,15 +76,17 @@ heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills) :-
 /* GRASS INTERACTION */
 handle_grass(X, Y) :-
     write('Kamu memasuki semak-semak!'), nl,
-    (   hidden_pokemon(X, Y, Species, Rarity, Level)
-    ->  format('Kamu menemukan Pokemon dengan rarity ~w!~n', [Rarity]),
+    (   hidden_pokemon(X, Y, Species, Level)
+    ->  pokemon_data(Species, Rarity, _, _, _, _),
+        format('Kamu menemukan ~w (Rarity: ~w, Level: ~d)!~n', [Species, Rarity, Level]),
         battle_options(Species, Rarity, Level)
     ;   write('Sepertinya tidak ada tanda-tanda kehidupan disini...'), nl
     ).
 
 handle_common_pokemon(X, Y) :-
-    hidden_pokemon(X, Y, Species, common, Level),
-    format('Kamu menemukan Pokemon common (~w)!~n', [Species]),
+    hidden_pokemon(X, Y, Species, Level),
+    pokemon_data(Species, common, _, _, _, _),
+    format('Kamu menemukan Pokemon common (~w, Level: ~d)!~n', [Species, Level]),
     battle_options(Species, common, Level).
 
 /* BATTLE OPTIONS */
@@ -135,7 +136,10 @@ update_pokeball_count :-
 
 /* INVENTORY MANAGEMENT */
 add_to_inventory(Species, Level) :-
-    pokemon_data(Species, _, _, [MaxHP, ATK, DEF], [Skill1, Skill2], _),
+    pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], [Skill1, Skill2], _),
+    MaxHP is BaseHP + (Level * 2),
+    ATK is BaseATK + Level,
+    DEF is BaseDEF + Level,
     assertz(inventory_pokemon(Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2])).  % HP awal = MaxHP
 
 show_inventory :-

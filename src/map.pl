@@ -1,8 +1,5 @@
-:- dynamic(cell/3).
-:- dynamic(hidden_pokemon/4).
-:- dynamic(movement_left/1).
+:- include('dynamic.pl').
 :- include('pokemon.pl').
-:- include('movement.pl').
 
 /* FITUR TERSEDIA */
 % Inisialisasi Map                   {initialize_map.}       -- UTAMA

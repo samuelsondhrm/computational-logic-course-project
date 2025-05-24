@@ -1,6 +1,5 @@
 :- dynamic(pokemon_data/6).
 :- dynamic(skill_data/4).
-:- include('rumus.pl').
 
 % Format: pokemon_data(Species, Rarity, Type, [BaseStats], [Skill1, Skill2], Evolusi)
 pokemon_data(charmander, common, fire, [35, 15, 10], [scratch, ember], evolusi(charmeleon, 15)).

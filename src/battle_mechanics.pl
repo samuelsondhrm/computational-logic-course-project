@@ -7,34 +7,26 @@
 :- dynamic(current_active_pokemon/1).
 :- dynamic(current_opponent/1).
 
-:- include('pokemon.pl').
-
 % HELPER FUNCTIONS
 show_border :- format('================================================~n', []).
 show_divider :- format('------------------------------------------------~n', []).
-player_pokemon(pikachu).
-player_pokemon(pidgey).
 clear_screen :- 
     format('~n~n', []).
 
 % BATTLE INITIALIZATION
-start_battle :-
+start_battle(Species, Level) :-
     clear_screen,
-    get_random_wild_pokemon(WildPokemon),
-    pokemon_data(WildPokemon, _, Type, [HP, ATK, DEF], Skills, _),
+    pokemon_data(Species, _, Type, [BaseHP, ATK, DEF], Skills, _),
+    HP is BaseHP + (Level * 2),  % HP = BaseHP + (Level * 2)
     retractall(in_battle(_)),
-    assertz(in_battle(WildPokemon)),
-    assertz(active_pokemon(opponent, WildPokemon)),
-    assertz(pokemon_hp(WildPokemon, HP)),
+    assertz(in_battle(Species)),
+    assertz(active_pokemon(opponent, Species)),
+    assertz(pokemon_hp(Species, HP)),
     show_border,
-    format('           WILD ~w MUNCUL!           ~n', [WildPokemon]),
+    format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
-    format('HP: ~w | Level: ~w~n~n', [HP, 5]),  % Asumsi level 5
+    format('HP: ~w | Level: ~w~n~n', [HP, Level]),
     write('Pilih Pokemon aktif dengan choose_active_pokemon(nama_pokemon).'), nl.
-
-get_random_wild_pokemon(Pokemon) :-
-    findall(Name, pokemon_data(Name, _, _, _, _, _), AllPokemon),
-    random_member(Pokemon, AllPokemon).
 
 % PLAYER ACTIONS
 choose_active_pokemon(Pokemon) :-
@@ -208,6 +200,7 @@ calculate_enemy_damage(OpponentP, PlayerP, Damage) :-
            retract(defending(player))
         ;  Damage is max(1, ATK - DEF)
     ).
+
 defend_opponent :-
     retractall(defending(opponent)),
     assertz(defending(opponent)),
@@ -216,7 +209,7 @@ defend_opponent :-
 
 skill_opponent :-
     active_pokemon(opponent, OpponentPokemon),
-    current_opponent(pokemon(OpponentPokemon, _, _, _, _, _, Skills, _)),
+    pokemon_data(OpponentPokemon, _, _, _, Skills, _), % Use pokemon_data directly
     length(Skills, NumSkills),
     (   NumSkills > 0 ->
         random(1, 3, SkillIndex),
@@ -231,11 +224,12 @@ skill_opponent :-
             format('Damage: ~w~n', [Damage]),
             format('HP ~w tersisa: ~w~n', [PlayerPokemon, NewPlayerHP])
         ;   format('Skill "~w" tidak valid untuk ~w, beralih ke serangan!~n', [Skill, OpponentPokemon]),
-            attack_opponent
+            enemy_attack
         )
     ;   format('Tidak ada skill untuk ~w, beralih ke serangan!~n', [OpponentPokemon]),
-        attack_opponent
+        enemy_attack
     ).
+
 update_player_hp(PlayerP, Damage) :-
     pokemon_hp(PlayerP, CurrentHP),
     NewHP is CurrentHP - Damage,
