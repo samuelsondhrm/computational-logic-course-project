@@ -1,4 +1,4 @@
-:- include('dynamic.pl').
+:- include('shared.pl').
 :- include('pokemon.pl').
 
 /* FITUR TERSEDIA */

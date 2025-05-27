@@ -1,8 +1,6 @@
 :- include('shared.pl').
-:- include('pokemon.pl').
 :- include('rumus.pl').
 :- include('map.pl').
-:- include('battle_mechanics.pl').
 :- include('movement.pl').
 :- include('game_state.pl').
 
@@ -10,7 +8,7 @@
 start_game :-
     % Meminta input nama pemain
     write('Masukkan nama pemain: '), nl,
-    read_line_to_string(user_input, PlayerName),
+    read(PlayerName),
     assertz(player_name(PlayerName)),
     
     % Hapus semua data lama
@@ -41,14 +39,30 @@ start_game :-
     % Inisialisasi inventory dengan 20 Poké Ball
     assertz(inventory(pokeball, 20)),
     
-    % Generate peta menggunakan initialize_map dari map.pl
+    % Generate peta
     initialize_map,
     
     % Memilih Pokémon starter
     choose_starters,
     
     % Tampilkan peta awal
-    showMap.
+    showMap,
+    
+    % Tambahkan panduan untuk pemain
+    write('Gunakan perintah seperti moveRight, moveLeft, moveUp, moveDown untuk bergerak.'), nl,
+    write('Gunakan showMap untuk melihat peta kapan saja.'), nl.
+
+% Mencari Pokémon starter (hanya Charmander, Squirtle, Pidgey)
+find_common_pokemon(Pool) :-
+    findall(pokemon(Species, Level, HP, MaxHP, ATK, DEF, [Skill]),
+        (member(Species, [charmander, squirtle, pidgey]),
+         pokemon_data(Species, common, _, [BaseHP,BaseATK,BaseDEF], [Skill|_], _),
+         Level = 5,
+         MaxHP is BaseHP + (Level * 2),  % HP = BaseHP + (Level * 2)
+         HP is MaxHP,                    % Initial HP = MaxHP
+         ATK is BaseATK + Level,         % ATK = BaseATK + Level
+         DEF is BaseDEF + Level),        % DEF = BaseDEF + Level
+        Pool).
 
 % Pilih Pokémon starter
 choose_starters :-
@@ -66,17 +80,6 @@ choose_starters :-
     retractall(player_pokemon(_)),
     assert_player_pokemon(StarterPokemons).
 
-% Mencari semua Pokémon common
-find_common_pokemon(Pool) :-
-    findall(pokemon(Species, Level, HP, MaxHP, ATK, DEF, [Skill]),
-        (pokemon_data(Species, common, _, [BaseHP,BaseATK,BaseDEF], [Skill|_], _),
-         Level = 5,
-         MaxHP is BaseHP + (Level * 2),  % HP = BaseHP + (Level * 2)
-         HP is MaxHP,                    % Initial HP = MaxHP
-         ATK is BaseATK + Level,         % ATK = BaseATK + Level
-         DEF is BaseDEF + Level),        % DEF = BaseDEF + Level
-        Pool).
-
 % Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).
 display_pokemon_list([P|Rest], N) :-
@@ -92,21 +95,22 @@ print_pokemon_info(pokemon(Species, Lv, HP, MaxHP, ATK, DEF, _)) :-
     write(' | DEF: '), write(DEF), write(']'), nl.
 
 % Memvalidasi input 2 pilihan
-get_two_valid_choices(Pool, [C1,C2]) :-
+get_two_valid_choices(Pool, Choices) :-
     length(Pool, Len),
     repeat,
-        write('Masukkan 2 nomor (contoh: 1 3): '),
-        read_line_to_string(user_input, Input),
-        split_string(Input, " ", "", [S1,S2]),
-        atom_number(S1, N1),
-        atom_number(S2, N2),
-        N1 =\= N2,
-        N1 >= 1, N1 =< Len,
-        N2 >= 1, N2 =< Len,
-    !,
-    nth1(N1, Pool, C1),
-    nth1(N2, Pool, C2).
-
+        write('Masukkan 2 nomor dalam format [N1, N2]. (contoh: [1, 3].): '),
+        read(Input),
+        (   Input = [N1, N2],
+            N1 =\= N2,
+            N1 >= 1, N1 =< Len,
+            N2 >= 1, N2 =< Len
+        ->  nth1(N1, Pool, C1),
+            nth1(N2, Pool, C2),
+            Choices = [C1, C2]
+        ;   write('Input tidak valid. Silakan coba lagi.'), nl,
+            fail
+        ),
+    !.
 % Membuat instance Pokémon starter
 create_starter_pokemon([P1,P2], [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]), 
                                pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,[Skill2])]) :-
