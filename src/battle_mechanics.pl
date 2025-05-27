@@ -139,7 +139,7 @@ show_attack_result(PlayerP, OpponentP, Damage) :-
     format('~w menyerang ~w!~n', [PlayerP, OpponentP]),
     format('Damage: ~w | HP tersisa: ~w/~w~n~n', [Damage, NewHP, MaxHP]).
 
-% DEFEND MECHANIC
+% DEFEND MECHANIC   
 defend :-
     active_pokemon(player, P),
     (   defending(P) 
@@ -244,7 +244,7 @@ show_enemy_attack_result(OpponentP, PlayerP, Damage) :-
 
 % BATTLE END CHECK
 check_battle_status :-
-    (check_player_fainted ; check_opponent_fainted).
+    (check_active_pokemon_fainted ; check_opponent_fainted).
 
 check_battle_status :-
     active_pokemon(opponent, OpponentPokemon),
