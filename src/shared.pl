@@ -8,3 +8,8 @@
 :- dynamic(player_name/1).
 :- dynamic(pokemon_party/2).
 :- dynamic(active_effect/3).
+:- dynamic(in_battle/1).
+:- dynamic(active_pokemon/2).
+:- dynamic(pokemon_hp/2).
+:- dynamic(defending/1).
+:- dynamic(player_pokemon/1).

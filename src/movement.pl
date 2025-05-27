@@ -1,5 +1,4 @@
-:- include('dynamic.pl').
-:- include('pokemon.pl').
+:- include('shared.pl').
 :- include('battle_mechanics.pl').
 
 /* FITUR TERSEDIA */
@@ -110,13 +109,11 @@ catch_pokemon(Species, Rarity, Level) :-
         ->  format('Berhasil menangkap ~w!~n', [Species]),
             add_to_inventory(Species, Level),
             update_pokeball_count
-        ;   format('Gagal menangkap ~w!~nPersiapkan dirimu! Pertarungan epik baru saja dimulai!~n', [Species]),
-            start_battle(Species, Level)
+        ;   format('Gagal menangkap ~w! Pertarungan belum diimplementasikan.~n', [Species])
         )
-    ;   write('Pokeball habis!~nPersiapkan dirimu! Pertarungan epik baru saja dimulai!~n'),
-        start_battle(Species, Level)
+    ;   write('Pokeball habis! Pertarungan belum diimplementasikan.~n')
     ).
-
+    
 calculate_catch_rate(Rarity, CatchRate) :-
     rarity_value(Rarity, Base),
     random(0, 35, Rand),
