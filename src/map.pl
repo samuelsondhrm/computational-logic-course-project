@@ -152,3 +152,20 @@ check_location(X, Y) :-
     ->  format('Found a ~w (Level ~d) at (~d, ~d)!~n', [Species, Level, X, Y])
     ;   write('Nothing here.'), nl
     ).
+	
+/* SHOW MAP WITH ALTERNATE DISPLAY */
+show_map_alt :-
+    write('   '), forall(between(0,7,X), (write(X), write(' '))), nl,
+    write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl,
+    forall(between(0,7,Y), (
+        write(Y), write('| '),
+        forall(between(0,7,X), (
+            (player_position(X, Y) -> write('P')
+            ; cell(X,Y,Symbol) -> write(Symbol)
+            ; write('.')),
+            write(' ')
+        )),
+		write('|'),
+        nl
+    )),
+	write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl.
