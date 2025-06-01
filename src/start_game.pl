@@ -7,6 +7,8 @@
 
 % Inisialisasi permainan
 start_game :-
+	% inisialisasi rng
+	randomize,
     % Meminta input nama pemain
     write('Masukkan nama pemain: '), nl,
     read(PlayerName),
@@ -167,3 +169,27 @@ create_starter_pokemon([P1,P2], [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]),
     HP2 is MaxHP2,
     ATK2 is BATK2 + 5,
     DEF2 is BDEF2 + 5.
+	
+show_party :-
+	(party_pokemon(_, _, _, _, _, _, _) ->
+	print_party ;
+	write('Tidak ada Pokemon dalam party Anda.'), nl).
+
+print_party :- 
+	current_predicate(party_pokemon/7),
+	party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, [_]),
+    print_pokemon_info(pokemon(Species, Level, HP, MaxHP, ATK, DEF, _)),
+	fail.
+print_party.
+
+show_inventory_pkmn :-
+	(inventory_pokemon(_, _, _, _, _, _, _) ->
+	print_inventory_pokemon ;
+	write('Tidak ada Pokemon dalam inventory Anda.'), nl).
+
+print_inventory_pkmn :- 
+	current_predicate(inventory_pokemon/7),
+	inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, [_]),
+    print_pokemon_info(pokemon(Species, Level, HP, MaxHP, ATK, DEF, _)),
+	fail.
+print_inventory_pkmn.
