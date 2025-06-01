@@ -11,6 +11,7 @@ pokemon_data(pikachu, rare, electric, [30, 16, 10], [thunder_shock, quick_attack
 pokemon_data(geodude, rare, rock, [30, 20, 25], [tackle, rock_throw], none).
 pokemon_data(snorlax, epic, normal, [70, 30, 20], [tackle, rest], none).
 pokemon_data(articuno, legendary, ice, [60, 28, 35], [gust, ice_shard], none).
+pokemon_data(mewtwo, legendary, pyschic, [210,280,230], [pyschic_blast, mind_shock], none). % asumsi bos memakai battle_mechanics.pl
 
 % Format: skill_data(SkillName, Type, Power, BonusEffect)
 skill_data(tackle, normal, 35, none).
@@ -25,6 +26,8 @@ skill_data(quick_attack, normal, 30, attack_first).
 skill_data(rock_throw, rock, 50, none).
 skill_data(rest, normal, 0, heal(0.4)).
 skill_data(ice_shard, ice, 40, attack_first).
+skill_data(psychic_blast, pyschic, 25, confuse(0.2)).
+skill_data(mind_shock, pyschic, 20, [attack_whole_team, cooldown(2)]).
 
 % Pool rarity dengan starter
 rarity_pool(common, [charmander, squirtle, pidgey, charmeleon, wartortle]).
