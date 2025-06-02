@@ -3,7 +3,7 @@
 :- include('map.pl').
 :- include('movement.pl').
 :- include('game_state.pl').
-:- include('inventory.pl'). % Tambahkan ini untuk menyertakan inventory.pl
+:- include('inventory.pl').
 
 % Inisialisasi permainan
 start_game :-
@@ -43,8 +43,12 @@ start_game :-
     % Generate peta
     initialize_map,
     
-    % Memilih Pokémon starter
+    % Memilih Pokémon starter (langsung ke party)
     choose_starters,
+    
+    % Tampilkan party final
+    write('Pokemon di party kamu:'), nl,
+    show_party,
     
     % Tampilkan peta awal
     showMap,
@@ -65,7 +69,7 @@ find_common_pokemon(Pool) :-
          DEF is BaseDEF + Level),
         Pool).
 
-% Pilih Pokémon starter
+% Pilih Pokémon starter (langsung masuk ke party)
 choose_starters :-
     write('Pilih 2 Pokémon starter (common):'), nl,
     find_common_pokemon(Pool),
@@ -73,54 +77,23 @@ choose_starters :-
     nl,
     get_two_valid_choices(Pool, Choices),
     create_starter_pokemon(Choices, StarterPokemons),
-    % Tambahkan Pokémon starter ke inventory
-    add_starters_to_inventory(StarterPokemons),
-    % Tampilkan inventory
-    show_inventory,
-    % Pilih Pokémon dari inventory untuk party
-    select_pokemon_for_party.
+    % Langsung tambahkan ke party (bukan inventory)
+    add_starters_to_party(StarterPokemons).
 
-% Menambahkan starter Pokémon ke inventory
-add_starters_to_inventory([]).
-add_starters_to_inventory([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest]) :-
-    add_to_inventory(Species, Level, HP, MaxHP, ATK, DEF, Skills),
-    add_starters_to_inventory(Rest).
+% Menambahkan starter Pokémon langsung ke party
+add_starters_to_party([]).
+add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest]) :-
+    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
+    assertz(player_pokemon(Species)),
+    add_starters_to_party(Rest).
 
-% Pilih Pokémon dari inventory untuk dimasukkan ke party
-select_pokemon_for_party :-
-    write('Pilih 2 Pokémon dari inventory untuk dimasukkan ke party:'), nl,
-    show_inventory,
-    get_two_valid_choices_from_inventory(Choices),
-    move_to_party(Choices).
-
-% Memvalidasi input 2 pilihan dari inventory
-get_two_valid_choices_from_inventory(Choices) :-
-    findall(Species, inventory_pokemon(Species, _, _, _, _, _, _), Pool),
-    length(Pool, Len),
-    repeat,
-        write('Masukkan 2 nomor dalam format [N1, N2]. (contoh: [1, 3].): '),
-        read(Input),
-        (   Input = [N1, N2],
-            N1 =\= N2,
-            N1 >= 1, N1 =< Len,
-            N2 >= 1, N2 =< Len
-        ->  nth1(N1, Pool, C1),
-            nth1(N2, Pool, C2),
-            Choices = [C1, C2]
-        ;   write('Input tidak valid. Silakan coba lagi.'), nl,
-            fail
-        ),
-    !.
-
-% Memindahkan Pokémon dari inventory ke party
-move_to_party([Pokemon1, Pokemon2]) :-
-    retract(inventory_pokemon(Pokemon1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1)),
-    assertz(party_pokemon(Pokemon1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1)),
-    retract(inventory_pokemon(Pokemon2, Level2, HP2, MaxHP2, ATK2, DEF2, Skills2)),
-    assertz(party_pokemon(Pokemon2, Level2, HP2, MaxHP2, ATK2, DEF2, Skills2)),
-    % Update player_pokemon untuk battle_mechanics.pl
-    assertz(player_pokemon(Pokemon1)),
-    assertz(player_pokemon(Pokemon2)).
+% Menampilkan party
+show_party :-
+    forall(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, _),
+           (write('- '), write(Species), write(' (Lv '), write(Level), write(')'),
+            write(' [HP: '), write(HP), write('/'), write(MaxHP), 
+            write(' | ATK: '), write(ATK),
+            write(' | DEF: '), write(DEF), write(']'), nl)).
 
 % Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).
@@ -154,9 +127,10 @@ get_two_valid_choices(Pool, Choices) :-
         ),
     !.
 
-% Membuat instance Pokémon starter
-create_starter_pokemon([P1,P2], [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]), 
-                               pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,[Skill2])]) :-
+% Membuat instance Pokémon starter dari pilihan
+create_starter_pokemon([pokemon(S1,_,_,_,_,_,_), pokemon(S2,_,_,_,_,_,_)], 
+                       [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]), 
+                        pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,[Skill2])]) :-
     pokemon_data(S1, common, _, [BHP1,BATK1,BDEF1], [Skill1|_], _),
     MaxHP1 is BHP1 + (5 * 2),
     HP1 is MaxHP1,
