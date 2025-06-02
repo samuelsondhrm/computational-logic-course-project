@@ -139,12 +139,9 @@ add_to_inventory(Species, Level) :-
     DEF is BaseDEF + Level,
     assertz(inventory_pokemon(Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2])).  % HP awal = MaxHP
 
-show_inventory :-
-    write('=== Inventory ==='), nl,
-    forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])).
-
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
 moveLeft :- process_move(left).
 moveUp :- process_move(up).
 moveDown :- process_move(down).
+	
