@@ -9,11 +9,39 @@ add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills) :-
     assertz(inventory_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills)).
 
 % Rule untuk menampilkan isi inventory
-show_inventory :-
-    write('Inventory Pokémon:'), nl,
+show_inventory_pokemon :-
+	(inventory_pokemon(_, _, _, _, _, _, _) ->
+	findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
+	length(InvPkmnRes, SumInvPkmn),
+    format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
     (   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
         format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | Skills: ~w]~n',
                [Species, Level, HP, MaxHP, ATK, DEF, Skills]),
         fail
     ;   true
-    ).
+    ) ;
+	write('Tidak ada Pokemon dalam inventory Anda.'), nl).
+	
+show_items :-
+	(inventory(_, _) ->
+	findall(Qty, inventory(_, Qty), InvRes),
+	sum_list(InvRes, SumItem),
+	format('~w/40 slot diisi oleh item~n', [SumItem]),
+    forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
+	write('Tidak ada item dalam inventory Anda'), nl).
+	
+show_inventory :- 
+	X is 40,
+	findall(Qty, inventory(_, Qty), InvRes),
+	sum_list(InvRes, SumItem),
+	X1 is X - SumItem,
+	findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
+	length(InvPkmnRes, SumInvPkmn),
+	X2 is X1 - SumInvPkmn,
+	format('~w/40 slot inventory bebas.~n', [X2]),
+	write('=== Inventory ==='), nl,
+	write('Items: '), nl,
+	show_items,
+	write('Pokemon: '), nl,
+	show_inventory_pokemon.
+	
