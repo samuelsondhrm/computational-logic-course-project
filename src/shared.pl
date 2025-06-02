@@ -11,5 +11,7 @@
 :- dynamic(in_battle/1).
 :- dynamic(active_pokemon/2).
 :- dynamic(pokemon_hp/2).
+:- dynamic(pokemon_max_hp/2).
 :- dynamic(defending/1).
 :- dynamic(player_pokemon/1).
+:- dynamic(opponent_level/1).

@@ -17,15 +17,19 @@ clear_screen :-
 start_battle(Species, Level) :-
     clear_screen,
     pokemon_data(Species, _, Type, [BaseHP, ATK, DEF], Skills, _),
-    HP is BaseHP + (Level * 2),  % HP = BaseHP + (Level * 2)
+    MaxHP is BaseHP + (Level * 2),  % Calculate MaxHP properly
+    HP is MaxHP,  % Current HP should equal MaxHP at start
     retractall(in_battle(_)),
+    retractall(opponent_level(_)),
     assertz(in_battle(Species)),
+    assertz(opponent_level(Level)),
     assertz(active_pokemon(opponent, Species)),
     assertz(pokemon_hp(Species, HP)),
+    assertz(pokemon_max_hp(Species, MaxHP)),  % Store MaxHP separately
     show_border,
     format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
-    format('HP: ~w | Level: ~w~n~n', [HP, Level]),
+    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Show proper HP/MaxHP format
     write('Pilih Pokemon aktif dengan choose_active_pokemon(nama_pokemon).'), nl.
 
 % PLAYER ACTIONS
@@ -42,28 +46,23 @@ choose_active_pokemon(Pokemon) :-
     ;
         true
     ),
-    ( \+ pokemon_data(Pokemon, _, Type, [HP, ATK, DEF], Skills, _) ->
-        write('Error: Data Pokemon tidak ditemukan di pokemon.pl!'), nl,
+    ( \+ party_pokemon(Pokemon, _, _, _, _, _, _) ->
+        write('Error: Pokemon tidak ada di party!'), nl,
         fail
     ;
         true
     ),
-    findall(pokemon(P, T, H, H, A, D, S, []),
-            (player_pokemon(P),
-             pokemon_data(P, _, T, [H, A, D], S, _)),
-            PlayerParty),
-    member(pokemon(Pokemon, Type, HP, HP, ATK, DEF, Skills, []), PlayerParty),
+    
+    party_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills),
     retractall(active_pokemon(player, _)),
     retractall(pokemon_hp(Pokemon, _)),
     retractall(current_player_party(_)),
     retractall(current_active_pokemon(_)),
     assertz(active_pokemon(player, Pokemon)),
-    assertz(pokemon_hp(Pokemon, HP)),
-    assertz(current_player_party(PlayerParty)),
+    assertz(pokemon_hp(Pokemon, HP)), 
     assertz(current_active_pokemon(1)),
     format('~w dikirim ke arena!~n', [Pokemon]),
     battle_loop.
-
 % BATTLE DISPLAY
 print_battle_status :-
     active_pokemon(player, PlayerP),
@@ -71,7 +70,24 @@ print_battle_status :-
     pokemon_hp(PlayerP, PHP),
     pokemon_hp(OpponentP, OHP),
     pokemon_data(PlayerP, _, _, [PMaxHP|_], _, _),
-    pokemon_data(OpponentP, _, _, [OMaxHP|_], _, _),
+
+    % Set HP Pokemon User
+    (   party_pokemon(PlayerP, PlayerLevel, _, PMaxHP, _, _, _)
+    ->  true
+    ;   pokemon_data(PlayerP, _, _, [PBaseHP|_], _, _),
+        PlayerLevel = 5,  % fallback level
+        PMaxHP is PBaseHP + (PlayerLevel * 2)
+    ),
+    
+    % Set MaxHP Pokemon Lawan
+    (   pokemon_max_hp(OpponentP, OMaxHP)  
+    ->  true
+    ;   pokemon_data(OpponentP, _, _, [BaseOHP|_], _, _),
+        (   opponent_level(OpponentLevel)
+        ->  OMaxHP is BaseOHP + (OpponentLevel * 2)  
+        ;   OMaxHP is BaseOHP + (5 * 2)  % Kalo gagal, fallback ke default aja (level 5)
+        )
+    ),
     
     show_border,
     format('               STATUS PERTARUNGAN               ~n', []),
@@ -119,8 +135,20 @@ get_combatants(PlayerP, OpponentP) :-
     active_pokemon(opponent, OpponentP).
 
 calculate_damage(PlayerP, OpponentP, Damage) :-
-    pokemon_data(PlayerP, _, _, [_,ATK,_], _, _),
-    pokemon_data(OpponentP, _, _, [_,_,DEF], _, _),
+    (   party_pokemon(PlayerP, PlayerLevel, _, _, ATK, _, _)
+    ->  true
+    ;   pokemon_data(PlayerP, _, _, [_,BaseATK,_], _, _),
+        PlayerLevel = 5,  % fallback
+        ATK is BaseATK + PlayerLevel
+    ),
+    
+    % Stats lawan
+    pokemon_data(OpponentP, _, _, [_,BaseOATK,BaseDEF], _, _),
+    (   opponent_level(OpponentLevel)
+    ->  DEF is BaseDEF + OpponentLevel
+    ;   DEF is BaseDEF + 5  % fallback
+    ),
+    
     (   defending(opponent) 
         -> Damage is max(1, floor((ATK - DEF) * 0.7)),
            retract(defending(opponent))
@@ -135,10 +163,16 @@ update_opponent_hp(OpponentP, Damage) :-
 
 show_attack_result(PlayerP, OpponentP, Damage) :-
     pokemon_hp(OpponentP, NewHP),
-    pokemon_data(OpponentP, _, _, [MaxHP|_], _, _),
+    (   pokemon_max_hp(OpponentP, MaxHP)
+    ->  true
+    ;   pokemon_data(OpponentP, _, _, [BaseHP|_], _, _),
+        (   opponent_level(Level)
+        ->  MaxHP is BaseHP + (Level * 2)
+        ;   MaxHP is BaseHP + (5 * 2)
+        )
+    ),
     format('~w menyerang ~w!~n', [PlayerP, OpponentP]),
     format('Damage: ~w | HP tersisa: ~w/~w~n~n', [Damage, NewHP, MaxHP]).
-
 % DEFEND MECHANIC   
 defend :-
     active_pokemon(player, P),
@@ -193,8 +227,19 @@ enemy_attack :-
     show_enemy_attack_result(OpponentP, PlayerP, Damage).
 
 calculate_enemy_damage(OpponentP, PlayerP, Damage) :-
-    pokemon_data(OpponentP, _, _, [_,ATK,_], _, _),
-    pokemon_data(PlayerP, _, _, [_,_,DEF], _, _),
+    pokemon_data(OpponentP, _, _, [_,BaseOATK,_], _, _),
+    (   opponent_level(OpponentLevel)
+    ->  ATK is BaseOATK + OpponentLevel
+    ;   ATK is BaseOATK + 5  % fallback
+    ),
+
+    (   party_pokemon(PlayerP, PlayerLevel, _, _, _, DEF, _)
+    ->  true
+    ;   pokemon_data(PlayerP, _, _, [_,_,BaseDEF], _, _),
+        PlayerLevel = 5,  % fallback
+        DEF is BaseDEF + PlayerLevel
+    ),
+    
     (   defending(player)
         -> Damage is max(1, floor((ATK - DEF) * 0.7)),
            retract(defending(player))
@@ -238,10 +283,13 @@ update_player_hp(PlayerP, Damage) :-
 
 show_enemy_attack_result(OpponentP, PlayerP, Damage) :-
     pokemon_hp(PlayerP, NewHP),
-    pokemon_data(PlayerP, _, _, [MaxHP|_], _, _),
+    (   party_pokemon(PlayerP, _, _, MaxHP, _, _, _)
+    ->  true
+    ;   pokemon_data(PlayerP, _, _, [BaseHP|_], _, _),
+        MaxHP is BaseHP + (5 * 2)  % fallback
+    ),
     format('~w menyerang ~w!~n', [OpponentP, PlayerP]),
     format('Damage diterima: ~w | HP tersisa: ~w/~w~n~n', [Damage, NewHP, MaxHP]).
-
 % BATTLE END CHECK
 check_battle_status :-
     (check_active_pokemon_fainted ; check_opponent_fainted).
@@ -293,4 +341,6 @@ end_battle :-
     retractall(in_battle(_)),
     retractall(active_pokemon(_, _)),
     retractall(pokemon_hp(_, _)),
+    retractall(pokemon_max_hp(_, _)),
+    retractall(opponent_level(_, _)),
     retractall(defending(_)).
