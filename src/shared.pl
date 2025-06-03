@@ -3,8 +3,8 @@
 :- dynamic(player_position/2).
 :- dynamic(movement_left/1).
 :- dynamic(inventory/2).
-:- dynamic(party_pokemon/7).
-:- dynamic(inventory_pokemon/7).
+:- dynamic(party_pokemon/8).
+:- dynamic(inventory_pokemon/8).
 :- dynamic(player_name/1).
 :- dynamic(pokemon_party/2).
 :- dynamic(active_effect/3).

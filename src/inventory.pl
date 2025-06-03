@@ -2,25 +2,25 @@
 :- dynamic(player_name/1).
 
 % Deklarasi fakta dinamis untuk inventory Pokémon
-:- dynamic(inventory_pokemon/7).
+:- dynamic(inventory_pokemon/8).
 
 % Rule untuk menambahkan Pokémon ke inventory
-add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills) :-
-    assertz(inventory_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills)).
+add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
+    assertz(inventory_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP)).
 
 % Rule untuk menampilkan isi inventory
 show_inventory_pokemon :-
-	(inventory_pokemon(_, _, _, _, _, _, _) ->
-	findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
-	length(InvPkmnRes, SumInvPkmn),
+    (inventory_pokemon(_, _, _, _, _, _, _, _) ->
+    findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _, _), InvPkmnRes),
+    length(InvPkmnRes, SumInvPkmn),
     format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
-    (   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
-        format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | Skills: ~w]~n',
-               [Species, Level, HP, MaxHP, ATK, DEF, Skills]),
+    (   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | EXP: ~d | Skills: ~w]~n',
+               [Species, Level, HP, MaxHP, ATK, DEF, EXP, Skills]),
         fail
     ;   true
     ) ;
-	write('Tidak ada Pokemon dalam inventory Anda.'), nl).
+    write('Tidak ada Pokemon dalam inventory Anda.'), nl).
 	
 show_items :-
 	(inventory(_, _) ->

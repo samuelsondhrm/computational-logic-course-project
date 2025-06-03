@@ -18,8 +18,8 @@ start_game :-
     retractall(game_state(_,_)),
     retractall(battle_state(_,_,_)),
     retractall(pokemon_party(_,_)),
-    retractall(party_pokemon(_,_,_,_,_,_,_)),
-    retractall(inventory_pokemon(_,_,_,_,_,_,_)),
+    retractall(party_pokemon(_,_,_,_,_,_,_,_)),
+    retractall(inventory_pokemon(_,_,_,_,_,_,_,_)),
     retractall(inventory(_,_)),
     retractall(active_effect(_,_,_)),
     retractall(player_name(_)),
@@ -35,12 +35,14 @@ start_game :-
     retractall(current_player_party(_)),
     retractall(current_active_pokemon(_)),
     retractall(current_opponent(_)),
+    retractall(pokemon_max_hp(_, _)),
+    retractall(opponent_level(_)),
     
     % Set state awal
     assertz(game_state(explore, 20)),
     
     % Inisialisasi inventory dengan 20 Poké Ball
-    assertz(inventory(pokeball, 20)),
+    assertz(inventory(pokeball, 40)),
     
     % Generate peta
     initialize_map,
@@ -85,21 +87,23 @@ choose_starters :-
 % Menambahkan starter Pokémon langsung ke party
 add_starters_to_party([]).
 add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest]) :-
-    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
+    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, 0)),
     assertz(player_pokemon(Species)),
     add_starters_to_party(Rest).
 
+
 % Menampilkan party
 show_party :-
-	findall(Dump, party_pokemon(Dump, _, _, _, _, _, _), PtyPkmnRes),
-	length(PtyPkmnRes, SumPtyPkmn),
-	format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
-    forall(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, _),
+    findall(Dump, party_pokemon(Dump, _, _, _, _, _, _, _), PtyPkmnRes),
+    length(PtyPkmnRes, SumPtyPkmn),
+    format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
+    forall(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
            (write('- '), write(Species), write(' (Lv '), write(Level), write(')'),
             write(' [HP: '), write(HP), write('/'), write(MaxHP), 
             write(' | ATK: '), write(ATK),
-            write(' | DEF: '), write(DEF), write(']'), nl)).
-
+            write(' | DEF: '), write(DEF),
+            write(' | EXP: '), write(EXP), write(']'), nl)).
+            
 % Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).
 display_pokemon_list([P|Rest], N) :-

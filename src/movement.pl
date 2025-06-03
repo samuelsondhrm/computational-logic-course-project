@@ -55,21 +55,21 @@ process_move(Direction) :-
 heal_pokemon :-
     % Party Pokemon
     forall(
-        party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
-        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)
+        party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
     ),
-    % Inventory Pokemon
+    % Inventory Pokemon  
     forall(
-        inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
-        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)
+        inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
     ).
 
-heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills) :-
-    NewHP is min(MaxHP, HP + floor(MaxHP * 0.2)),  % Menambahkan 20% dari MaxHP
-    (   retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
-        assertz(party_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills))
-    ;   retract(inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)),
-        assertz(inventory_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills))
+heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
+    NewHP is min(MaxHP, HP + floor(MaxHP * 0.2)),
+    (   retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+        assertz(party_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
+    ;   retract(inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+        assertz(inventory_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
     ).
 
 /* GRASS INTERACTION */
@@ -137,7 +137,7 @@ add_to_inventory(Species, Level) :-
     MaxHP is BaseHP + (Level * 2),
     ATK is BaseATK + Level,
     DEF is BaseDEF + Level,
-    assertz(inventory_pokemon(Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2])).  % HP awal = MaxHP
+    assertz(inventory_pokemon(Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2], 0)).
 
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
