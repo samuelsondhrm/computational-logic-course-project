@@ -37,21 +37,15 @@ choose_active_pokemon(Pokemon) :-
     ( \+ in_battle(_) ->
         write('Error: Belum memulai pertarungan! Gunakan start_battle terlebih dahulu.'), nl,
         fail
-    ;
-        true
-    ),
+    ; true ),
     ( \+ player_pokemon(Pokemon) ->
         write('Error: Pokemon tidak ada di timmu!'), nl,
         fail
-    ;
-        true
-    ),
+    ; true ),
     ( \+ party_pokemon(Pokemon, _, _, _, _, _, _) ->
         write('Error: Pokemon tidak ada di party!'), nl,
         fail
-    ;
-        true
-    ),
+    ; true ),
     
     party_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills),
     retractall(active_pokemon(player, _)),
@@ -63,40 +57,41 @@ choose_active_pokemon(Pokemon) :-
     assertz(current_active_pokemon(1)),
     format('~w dikirim ke arena!~n', [Pokemon]),
     battle_loop.
+
 % BATTLE DISPLAY
 print_battle_status :-
     active_pokemon(player, PlayerP),
     active_pokemon(opponent, OpponentP),
     pokemon_hp(PlayerP, PHP),
     pokemon_hp(OpponentP, OHP),
-    pokemon_data(PlayerP, _, _, [PMaxHP|_], _, _),
 
-    % Set HP Pokemon User
+    % Get player Pokemon MaxHP from party data (NOT from pokemon_data)
     (   party_pokemon(PlayerP, PlayerLevel, _, PMaxHP, _, _, _)
     ->  true
-    ;   pokemon_data(PlayerP, _, _, [PBaseHP|_], _, _),
-        PlayerLevel = 5,  % fallback level
+    ;   % Fallback if not found in party
+        pokemon_data(PlayerP, _, _, [PBaseHP|_], _, _),
+        PlayerLevel = 5,
         PMaxHP is PBaseHP + (PlayerLevel * 2)
     ),
     
-    % Set MaxHP Pokemon Lawan
+    % Get opponent Pokemon MaxHP using stored data
     (   pokemon_max_hp(OpponentP, OMaxHP)  
     ->  true
     ;   pokemon_data(OpponentP, _, _, [BaseOHP|_], _, _),
         (   opponent_level(OpponentLevel)
         ->  OMaxHP is BaseOHP + (OpponentLevel * 2)  
-        ;   OMaxHP is BaseOHP + (5 * 2)  % Kalo gagal, fallback ke default aja (level 5)
+        ;   OMaxHP is BaseOHP + (5 * 2)
         )
     ),
     
     show_border,
     format('               STATUS PERTARUNGAN               ~n', []),
     show_border,
-    format(" PEMILIHAN POKEMON~n", []),
+    format(" POKEMON PEMAIN~n", []),
     format(" ~w (~w/~w HP)~n", [PlayerP, PHP, PMaxHP]),
     (defending(player) -> format(" [BERTAHAN]~n") ; true),
     show_divider,
-    format(" LAWAN~n", []),
+    format(" POKEMON LAWAN~n", []),
     format(" ~w (~w/~w HP)~n", [OpponentP, OHP, OMaxHP]),
     (defending(opponent) -> format(" [BERTAHAN]~n") ; true),
     show_border.
@@ -107,8 +102,14 @@ battle_loop :-
     show_action_menu,
     read(Action),
     handle_action(Action),
-    check_battle_status,
-    (in_battle(_) -> enemy_turn, battle_loop ; true).
+    (   check_if_battle_over
+    ->  true  % Battle ended, exit loop
+    ;   enemy_turn,
+        (   check_if_battle_over
+        ->  true  % Battle ended after enemy turn
+        ;   battle_loop  % Continue battle
+        )
+    ).
 
 show_action_menu :-
     format('PILIH AKSI:~n',[]),
@@ -117,9 +118,9 @@ show_action_menu :-
     format('3. Gunakan Skill~n',[]),
     format('Masukkan pilihan (1-3): ',[]).
 
-handle_action(1) :- attack, !.
-handle_action(2) :- defend, !.
-handle_action(3) :- use_skill, !.
+handle_action(1) :- attack.
+handle_action(2) :- defend.
+handle_action(3) :- use_skill.
 handle_action(_) :- 
     format('Input tidak valid!~n',[]),
     battle_loop.
@@ -327,6 +328,26 @@ check_active_pokemon_fainted :-
     ;   true
     ).
 
+check_if_battle_over :-
+    active_pokemon(opponent, OpponentPokemon),
+    pokemon_hp(OpponentPokemon, OpponentHP),
+    (   OpponentHP =< 0 ->
+        format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
+        format('========= Pertarungan Selesai! =========~n', []),  % Add [] here
+        end_battle,
+        true  % Battle ended
+    ;   active_pokemon(player, PlayerPokemon),
+        pokemon_hp(PlayerPokemon, PlayerHP),
+        (   PlayerHP =< 0 ->
+            format('~w pingsan!~n', [PlayerPokemon]),
+            format('Game Over.~n', []),  % Add [] here
+            format('========= Pertarungan Selesai! =========~n', []),  % Add [] here
+            end_battle,
+            true 
+        ;   fail  
+        )
+    ).
+
 show_battle_result(win, Pokemon) :-
     format('~n================================================~n',[]),
     format('   ~w KALAH! ANDA MENANG!   ~n', [Pokemon]),
@@ -342,5 +363,5 @@ end_battle :-
     retractall(active_pokemon(_, _)),
     retractall(pokemon_hp(_, _)),
     retractall(pokemon_max_hp(_, _)),
-    retractall(opponent_level(_, _)),
+    retractall(opponent_level(_)),
     retractall(defending(_)).
