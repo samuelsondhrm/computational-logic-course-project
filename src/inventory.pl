@@ -8,28 +8,30 @@
 add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills) :-
     assertz(inventory_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills)).
 
-% Rule untuk menampilkan isi inventory
+% Rule untuk menampilkan semua pokemon dalam inventory
 show_inventory_pokemon :-
 	(inventory_pokemon(_, _, _, _, _, _, _) ->
-	findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
-	length(InvPkmnRes, SumInvPkmn),
-    format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
-    (   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
-        format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | Skills: ~w]~n',
-               [Species, Level, HP, MaxHP, ATK, DEF, Skills]),
-        fail
-    ;   true
-    ) ;
-	write('Tidak ada Pokemon dalam inventory Anda.'), nl).
-	
+		findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
+		length(InvPkmnRes, SumInvPkmn),
+		format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
+		(   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
+			format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | Skills: ~w]~n',
+				[Species, Level, HP, MaxHP, ATK, DEF, Skills]),
+			fail
+		;   true
+		) ;
+		write('Tidak ada Pokemon dalam inventory Anda.'), nl).
+
+% Rule untuk menampilkan semua item dalam inventory 
 show_items :-
 	(inventory(_, _) ->
-	findall(Qty, inventory(_, Qty), InvRes),
-	sum_list(InvRes, SumItem),
-	format('~w/40 slot diisi oleh item~n', [SumItem]),
-    forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
-	write('Tidak ada item dalam inventory Anda'), nl).
-	
+		findall(Qty, inventory(_, Qty), InvRes),
+		sum_list(InvRes, SumItem),
+		format('~w/40 slot diisi oleh item~n', [SumItem]),
+		forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
+		write('Tidak ada item dalam inventory Anda'), nl).
+
+% Rule untuk menampilkan inventory dalam bentuk list
 show_inventory :- 
 	X is 40,
 	findall(Qty, inventory(_, Qty), InvRes),
@@ -44,4 +46,101 @@ show_inventory :-
 	show_items,
 	write('Pokemon: '), nl,
 	show_inventory_pokemon.
-	
+
+% Rule untuk mengubah integer ke bentuk atom
+% atom mirip dengan string tapi tidak sama (tidak ada string dalam GNU prolog)
+int_to_atom(Int, Atom) :-
+	number_codes(Int, Codes),
+	atom_codes(Atom, Codes).
+
+% Rule untuk menambahkan [Lv n] ke akhir semua string dari sebuah list dengan argumen [Name, Level]
+append_lvl_to_name([], []).
+append_lvl_to_name([[Species, Level]|T], [MdfSpecies|T2]) :-
+	int_to_atom(Level, Lvl),
+	atom_concat('[Lv ', Lvl, Temp),
+	atom_concat(Temp, ']', LvlAtom),
+	atom_concat(Species, LvlAtom, MdfSpecies),
+	append_lvl_to_name(T, T2).
+
+% Rule untuk menambahkan sebuah elemen secara beberapa kali kepada sebuah list dengan argumen [Elmt, N]
+process_item_list([], []).
+process_item_list([[Item, Qty]|T], [Item|T2]) :-
+	Qty > 0,
+	Qty1 is Qty - 1,
+	process_item_list([[Item, Qty1]|T], T2).
+process_item_list([[_, 0]|T], T2) :-
+	process_item_list(T, T2).
+
+% Rule untuk mencari panjang atom terpanjang di dalam sebuah list
+max_list_atlen([], 0).
+max_list_atlen([H|T], Len) :-
+	max_list_atlen(T, Len1),
+	atom_length(H, Cur),
+	Len is max(Len1, Cur).
+
+% Rule untuk menampilkan inventory dalam bentuk grid
+show_inventory_grid :- 
+	findall([Item, Qty], inventory(Item, Qty), InvInter),
+	process_item_list(InvInter, InvRes),
+	findall([Species, Level], inventory_pokemon(Species, Level, _, _, _, _, _), InvPkmnInter),
+	append_lvl_to_name(InvPkmnInter, InvPkmnRes),
+	append(InvRes, InvPkmnRes, TotalRes),
+	length(TotalRes, TotalCount),
+	format('~w/40 slot inventory diisi.~n', [TotalCount]),
+	max_list_atlen(TotalRes, MaxLen),
+	show_inventory_grid(0, 0, TotalRes, MaxLen).
+show_inventory_grid(5, 1, _, _) :- !.
+show_inventory_grid(0, 0, TotalRes, MaxLen) :-
+	write('+'),
+	Len is MaxLen + 2,
+	forall(between(1,8,_), (
+		forall(between(1,Len,_), write('-')),
+		write('+')
+	)), nl,
+	show_inventory_grid(0, 1, TotalRes, MaxLen).
+show_inventory_grid(Y, 1, TotalRes, MaxLen) :-
+	write('|'),
+	Len is MaxLen + 2,
+	forall(between(1,8,_), (
+		forall(between(1,Len,_), write(' ')),
+		write('|')
+	)), nl,
+	show_inventory_grid(0, Y, 2, TotalRes, MaxLen).
+show_inventory_grid(Y, 3, TotalRes, MaxLen) :-
+	write('|'),
+	Len is MaxLen + 2,
+	forall(between(1,8,_), (
+		forall(between(1,Len,_), write(' ')),
+		write('|')
+	)), nl,
+	write('+'),
+	forall(between(1,8,_), (
+		forall(between(1,Len,_), write('-')),
+		write('+')
+	)), nl,
+	Y1 is Y + 1,
+	show_inventory_grid(Y1, 1, TotalRes, MaxLen).
+show_inventory_grid(X, Y, 2, [H|T], MaxLen) :-
+	X < 8,
+	(X =:= 0 ->
+		write('| ') ;
+		write(' ')),
+	format('~w', [H]),
+	atom_length(H, StrLen),
+	Rem is MaxLen - StrLen,
+	forall(between(1,Rem,_), write(' ')),
+	write(' |'),
+	X1 is X + 1,
+	show_inventory_grid(X1, Y, 2, T, MaxLen).
+show_inventory_grid(X, Y, 2, [], MaxLen) :-
+	X < 8,
+	(X =:= 0 ->
+		write('| ') ;
+		write(' ')),
+	forall(between(1,MaxLen,_), write(' ')),
+	write(' |'),
+	X1 is X + 1,
+	show_inventory_grid(X1, Y, 2, [], MaxLen).
+show_inventory_grid(8, Y, 2, T, MaxLen) :-
+	nl,
+	show_inventory_grid(Y, 3, T, MaxLen).
