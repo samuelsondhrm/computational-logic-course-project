@@ -1,6 +1,6 @@
 :- dynamic(in_battle/1).
 :- dynamic(active_pokemon/2).
-:- dynamic(pokemon_hp/2).
+:- dynamic(pokemon_hp/2). 
 :- dynamic(defending/1).
 :- dynamic(player_pokemon/1).
 :- dynamic(current_player_party/1).
@@ -30,50 +30,50 @@ start_battle(Species, Level) :-
     format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
     format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Show proper HP/MaxHP format
-    write('Pilih Pokemon aktif dengan choose_active_pokemon(nama_pokemon).'), nl.
+    write('Pilih Pokemon aktif dengan choose_active_pokemon(ID).'), nl,
+    write('Daftar Pokemon di party:'), nl,
+    show_available_party_pokemon.
+
+show_available_party_pokemon :-
+    forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
+           format('- ID:~w ~w (Lv ~w) [HP: ~w/~w]~n', [ID, Species, Level, HP, MaxHP])).
 
 % PLAYER ACTIONS
-choose_active_pokemon(Pokemon) :-
+choose_active_pokemon(ID) :- % Now takes ID instead of species name
     ( \+ in_battle(_) ->
         write('Error: Belum memulai pertarungan! Gunakan start_battle terlebih dahulu.'), nl,
         fail
     ; true ),
-    ( \+ player_pokemon(Pokemon) ->
-        write('Error: Pokemon tidak ada di timmu!'), nl,
+    ( \+ player_pokemon(ID) ->
+        write('Error: Pokemon dengan ID tersebut tidak ada di timmu!'), nl,
         fail
     ; true ),
-    ( \+ party_pokemon(Pokemon, _, _, _, _, _, _, _) ->
-        write('Error: Pokemon tidak ada di party!'), nl,
+    ( \+ party_pokemon(ID, _, _, _, _, _, _, _, _) ->
+        write('Error: Pokemon dengan ID tersebut tidak ada di party!'), nl,
         fail
     ; true ),
     
-    party_pokemon(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+    party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
     retractall(active_pokemon(player, _)),
-    retractall(pokemon_hp(Pokemon, _)),
+    retractall(pokemon_hp(ID, _)), % Clear any existing HP data for this ID
     retractall(current_player_party(_)),
     retractall(current_active_pokemon(_)),
-    assertz(active_pokemon(player, Pokemon)),
-    assertz(pokemon_hp(Pokemon, HP)), 
+    assertz(active_pokemon(player, ID)), % Store ID 
+    assertz(pokemon_hp(ID, HP)), % Use ID for HP tracking
     assertz(current_active_pokemon(1)),
-    format('~w dikirim ke arena!~n', [Pokemon]),
+    format('~w (ID:~w) dikirim ke arena!~n', [Species, ID]),
     battle_loop.
 
 
 % BATTLE DISPLAY
 print_battle_status :-
-    active_pokemon(player, PlayerP),
+    active_pokemon(player, PlayerID),
     active_pokemon(opponent, OpponentP),
-    pokemon_hp(PlayerP, PHP),
+    pokemon_hp(PlayerID, PHP),
     pokemon_hp(OpponentP, OHP),
 
-    % Get player Pokemon MaxHP from party data
-    (   party_pokemon(PlayerP, PlayerLevel, _, PMaxHP, _, _, _, _)
-    ->  true
-    ;   % Fallback if not found in party
-        pokemon_data(PlayerP, _, _, [PBaseHP|_], _, _),
-        PlayerLevel = 5,
-        PMaxHP is PBaseHP + (PlayerLevel * 2)
-    ),
+    % Get player Pokemon data using ID
+    party_pokemon(PlayerID, PlayerSpecies, PlayerLevel, _, PMaxHP, _, _, _, _),
     
     % Get opponent Pokemon MaxHP using stored data
     (   pokemon_max_hp(OpponentP, OMaxHP)  
@@ -89,13 +89,14 @@ print_battle_status :-
     format('               STATUS PERTARUNGAN               ~n', []),
     show_border,
     format(" POKEMON PEMAIN~n", []),
-    format(" ~w (~w/~w HP)~n", [PlayerP, PHP, PMaxHP]),
-    (defending(player) -> format(" [BERTAHAN]~n", []) ; true),
+    format(" ~w (ID:~w) (~w/~w HP)~n", [PlayerSpecies, PlayerID, PHP, PMaxHP]),
+    (defending(PlayerID) -> format(" [BERTAHAN]~n", []) ; true), % Use ID for defending check
     show_divider,
     format(" POKEMON LAWAN~n", []),
     format(" ~w (~w/~w HP)~n", [OpponentP, OHP, OMaxHP]),
     (defending(opponent) -> format(" [BERTAHAN]~n", []) ; true),
     show_border.
+
 
 % BATTLE MECHANICS
 battle_loop :-
@@ -127,24 +128,20 @@ handle_action(_) :-
     battle_loop.
 
 attack :-
-    get_combatants(PlayerP, OpponentP),
-    calculate_damage(PlayerP, OpponentP, Damage),
+    get_combatants(PlayerID, OpponentP),
+    calculate_damage(PlayerID, OpponentP, Damage),
     update_opponent_hp(OpponentP, Damage),
-    show_attack_result(PlayerP, OpponentP, Damage).
+    party_pokemon(PlayerID, PlayerSpecies, _, _, _, _, _, _, _),
+    show_attack_result(PlayerSpecies, OpponentP, Damage).
 
-get_combatants(PlayerP, OpponentP) :-
-    active_pokemon(player, PlayerP),
+get_combatants(PlayerID, OpponentP) :-
+    active_pokemon(player, PlayerID),
     active_pokemon(opponent, OpponentP).
 
-calculate_damage(PlayerP, OpponentP, Damage) :-
-    (   party_pokemon(PlayerP, PlayerLevel, _, _, ATK, _, _, _)
-    ->  true
-    ;   pokemon_data(PlayerP, _, _, [_,BaseATK,_], _, _),
-        PlayerLevel = 5,  % fallback
-        ATK is BaseATK + PlayerLevel
-    ),
+calculate_damage(PlayerID, OpponentP, Damage) :-
+    party_pokemon(PlayerID, _, PlayerLevel, _, _, ATK, _, _, _),
     
-    % Stats lawan
+    % Get opponent stats
     pokemon_data(OpponentP, _, _, [_,BaseOATK,BaseDEF], _, _),
     (   opponent_level(OpponentLevel)
     ->  DEF is BaseDEF + OpponentLevel
@@ -163,7 +160,7 @@ update_opponent_hp(OpponentP, Damage) :-
     retractall(pokemon_hp(OpponentP, _)),
     assertz(pokemon_hp(OpponentP, NewHP)).
 
-show_attack_result(PlayerP, OpponentP, Damage) :-
+show_attack_result(PlayerSpecies, OpponentP, Damage) :-
     pokemon_hp(OpponentP, NewHP),
     (   pokemon_max_hp(OpponentP, MaxHP)
     ->  true
@@ -173,41 +170,65 @@ show_attack_result(PlayerP, OpponentP, Damage) :-
         ;   MaxHP is BaseHP + (5 * 2)
         )
     ),
-    format('~w menyerang ~w!~n', [PlayerP, OpponentP]),
+    format('~w menyerang ~w!~n', [PlayerSpecies, OpponentP]),
     format('Damage: ~w | HP tersisa: ~w/~w~n~n', [Damage, NewHP, MaxHP]).
+
 % DEFEND MECHANIC   
 defend :-
-    active_pokemon(player, P),
-    (   defending(P) 
+    active_pokemon(player, PlayerID),
+    (   defending(PlayerID) 
         -> format('Sudah dalam posisi bertahan!~n', [])
-        ;  assertz(defending(P)),
-           format('~w bersiap bertahan!~n', [P])
+        ;  assertz(defending(PlayerID)), % Use ID for defending
+           party_pokemon(PlayerID, Species, _, _, _, _, _, _, _),
+           format('~w bersiap bertahan!~n', [Species])
     ).
 
 % SKILL SYSTEM
 use_skill :-
-    active_pokemon(player, P),
-    pokemon_data(P, _, _, _, Skills, _),
-    show_skills(Skills),
-    format('Pilih skill (1-2): ', []),
-    read(N),
-    (   between(1, 2, N),
-        nth1(N, Skills, Skill),
-        skill_data(Skill, _, Power, _)
-        -> use_skill_action(P, Skill, Power)
-        ;  format('Skill tidak valid!~n', []),
-           fail
+    active_pokemon(player, PlayerID),
+    party_pokemon(PlayerID, Species, _, _, _, _, _, Skills, _),
+    length(Skills, SkillCount),
+    (   SkillCount > 0 ->
+        show_skills(Skills),
+        format('Pilih skill (1-~w): ', [SkillCount]),
+        read(N),
+        (   integer(N),
+            between(1, SkillCount, N),
+            nth1(N, Skills, Skill),
+            skill_data(Skill, _, Power, _)
+        ->  use_skill_action(Species, Skill, Power)
+        ;   format('Skill tidak valid! Silakan pilih nomor 1-~w.~n', [SkillCount]),
+            use_skill  % Retry skill selection
+        )
+    ;   format('Pokemon ini tidak memiliki skill!~n', []),
+        battle_loop  % Return to main battle menu
     ).
-
-show_skills(Skills) :-
+    
+show_skills([]) :-
+    format('Tidak ada skill tersedia.~n', []).
+show_skills([Skill]) :-
     format('SKILL YANG TERSEDIA:~n', []),
-    nth1(1, Skills, S1), format('1. ~w~n', [S1]),
-    nth1(2, Skills, S2), format('2. ~w~n', [S2]).
+    format('1. ~w~n', [Skill]).
+show_skills([Skill1, Skill2]) :-
+    format('SKILL YANG TERSEDIA:~n', []),
+    format('1. ~w~n', [Skill1]),
+    format('2. ~w~n', [Skill2]).
+show_skills([Skill1, Skill2, Skill3]) :-
+    format('SKILL YANG TERSEDIA:~n', []),
+    format('1. ~w~n', [Skill1]),
+    format('2. ~w~n', [Skill2]),
+    format('3. ~w~n', [Skill3]).
+show_skills([Skill1, Skill2, Skill3, Skill4]) :-
+    format('SKILL YANG TERSEDIA:~n', []),
+    format('1. ~w~n', [Skill1]),
+    format('2. ~w~n', [Skill2]),
+    format('3. ~w~n', [Skill3]),
+    format('4. ~w~n', [Skill4]).
 
-use_skill_action(P, Skill, Power) :-
+use_skill_action(Species, Skill, Power) :-
     active_pokemon(opponent, OpponentP),
     update_opponent_hp(OpponentP, Power),
-    format('~w menggunakan ~w!~n', [P, Skill]),
+    format('~w menggunakan ~w!~n', [Species, Skill]),
     format('Damage: ~w~n~n', [Power]).
 
 % ENEMY AI
@@ -223,28 +244,24 @@ show_enemy_turn_header :-
     format('~n================ GILIRAN LAWAN ================~n',[]).
 
 enemy_attack :-
-    get_combatants(PlayerP, OpponentP),
-    calculate_enemy_damage(OpponentP, PlayerP, Damage),
-    update_player_hp(PlayerP, Damage),
-    show_enemy_attack_result(OpponentP, PlayerP, Damage).
+    get_combatants(PlayerID, OpponentP),
+    calculate_enemy_damage(OpponentP, PlayerID, Damage),
+    update_player_hp(PlayerID, Damage),
+    party_pokemon(PlayerID, PlayerSpecies, _, _, _, _, _, _, _),
+    show_enemy_attack_result(OpponentP, PlayerSpecies, Damage).
 
-calculate_enemy_damage(OpponentP, PlayerP, Damage) :-
+calculate_enemy_damage(OpponentP, PlayerID, Damage) :-
     pokemon_data(OpponentP, _, _, [_,BaseOATK,_], _, _),
     (   opponent_level(OpponentLevel)
     ->  ATK is BaseOATK + OpponentLevel
     ;   ATK is BaseOATK + 5  % fallback
     ),
 
-    (   party_pokemon(PlayerP, PlayerLevel, _, _, _, DEF, _, _)
-    ->  true
-    ;   pokemon_data(PlayerP, _, _, [_,_,BaseDEF], _, _),
-        PlayerLevel = 5,  % fallback
-        DEF is BaseDEF + PlayerLevel
-    ),
+    party_pokemon(PlayerID, _, PlayerLevel, _, _, _, DEF, _, _),
     
-    (   defending(player)
+    (   defending(PlayerID)
         -> Damage is max(1, floor((ATK - DEF) * 0.7)),
-           retract(defending(player))
+           retract(defending(PlayerID))
         ;  Damage is max(1, ATK - DEF)
     ).
 
@@ -262,14 +279,15 @@ skill_opponent :-
         random(1, 3, SkillIndex),
         nth1(SkillIndex, Skills, Skill),
         (   skill_data(Skill, _, Damage, _) ->
-            active_pokemon(player, PlayerPokemon),
-            pokemon_hp(PlayerPokemon, PlayerHP),
+            active_pokemon(player, PlayerID),
+            pokemon_hp(PlayerID, PlayerHP),
             NewPlayerHP is PlayerHP - Damage,
-            retractall(pokemon_hp(PlayerPokemon, _)),
-            assertz(pokemon_hp(PlayerPokemon, NewPlayerHP)),
+            retractall(pokemon_hp(PlayerID, _)),
+            assertz(pokemon_hp(PlayerID, NewPlayerHP)),
+            party_pokemon(PlayerID, PlayerSpecies, _, _, _, _, _, _, _),
             format('~w melancarkan ~w dengan kekuatan dahsyat!~n', [OpponentPokemon, Skill]),
             format('Damage: ~w~n', [Damage]),
-            format('HP ~w tersisa: ~w~n', [PlayerPokemon, NewPlayerHP])
+            format('HP ~w tersisa: ~w~n', [PlayerSpecies, NewPlayerHP])
         ;   format('Skill "~w" tidak valid untuk ~w, beralih ke serangan!~n', [Skill, OpponentPokemon]),
             enemy_attack
         )
@@ -277,20 +295,21 @@ skill_opponent :-
         enemy_attack
     ).
 
-update_player_hp(PlayerP, Damage) :-
-    pokemon_hp(PlayerP, CurrentHP),
+update_player_hp(PlayerID, Damage) :-
+    pokemon_hp(PlayerID, CurrentHP),
     NewHP is CurrentHP - Damage,
-    retractall(pokemon_hp(PlayerP, _)),
-    assertz(pokemon_hp(PlayerP, NewHP)).
+    retractall(pokemon_hp(PlayerID, _)),
+    assertz(pokemon_hp(PlayerID, NewHP)),
+    % Also update the party_pokemon data
+    party_pokemon(PlayerID, Species, Level, _, MaxHP, ATK, DEF, Skills, EXP),
+    retract(party_pokemon(PlayerID, Species, Level, _, MaxHP, ATK, DEF, Skills, EXP)),
+    assertz(party_pokemon(PlayerID, Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP)).
 
-show_enemy_attack_result(OpponentP, PlayerP, Damage) :-
-    pokemon_hp(PlayerP, NewHP),
-    (   party_pokemon(PlayerP, _, _, MaxHP, _, _, _, _)
-    ->  true
-    ;   pokemon_data(PlayerP, _, _, [BaseHP|_], _, _),
-        MaxHP is BaseHP + (5 * 2)  % fallback
-    ),
-    format('~w menyerang ~w!~n', [OpponentP, PlayerP]),
+show_enemy_attack_result(OpponentP, PlayerSpecies, Damage) :-
+    active_pokemon(player, PlayerID),
+    pokemon_hp(PlayerID, NewHP),
+    party_pokemon(PlayerID, _, _, _, MaxHP, _, _, _, _),
+    format('~w menyerang ~w!~n', [OpponentP, PlayerSpecies]),
     format('Damage diterima: ~w | HP tersisa: ~w/~w~n~n', [Damage, NewHP, MaxHP]).
 
 % BATTLE END CHECK
@@ -340,10 +359,11 @@ check_if_battle_over :-
         format('========= Pertarungan Selesai! =========~n', []),
         end_battle,
         true  % Battle ended
-    ;   active_pokemon(player, PlayerPokemon),
-        pokemon_hp(PlayerPokemon, PlayerHP),
+    ;   active_pokemon(player, PlayerID),
+        pokemon_hp(PlayerID, PlayerHP),
         (   PlayerHP =< 0 ->
-            format('~w pingsan!~n', [PlayerPokemon]),
+            party_pokemon(PlayerID, Species, _, _, _, _, _, _, _),
+            format('~w pingsan!~n', [Species]),
             format('Game Over.~n', []),
             format('========= Pertarungan Selesai! =========~n', []),
             end_battle,
@@ -365,22 +385,22 @@ give_exp_to_party(OpponentPokemon) :-
     
     % Give EXP to all party Pokemon
     forall(
-        party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP),
-        give_exp_to_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXPGained)
+        party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP),
+        give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXPGained)
     ).
 
-give_exp_to_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXPGained) :-
+give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXPGained) :-
     NewEXP is CurrentEXP + EXPGained,
     
     % Get Pokemon rarity for EXP calculation
     pokemon_data(Species, Rarity, _, [BaseHP, BaseATK, BaseDEF], _, _),
     base_exp_level(Rarity, BaseExpLevel),
     
-    % FIXED: Calculate EXP needed for NEXT level, not current level
+    % Calculate EXP needed for NEXT level
     NextLevel is Level + 1,
     EXPNeeded is BaseExpLevel * NextLevel,
     
-    format('~w: ~w EXP -> ~w EXP (Need ~w for Lv~w)~n', [Species, CurrentEXP, NewEXP, EXPNeeded, NextLevel]),
+    format('~w (ID:~w): ~w EXP -> ~w EXP (Need ~w for Lv~w)~n', [Species, ID, CurrentEXP, NewEXP, EXPNeeded, NextLevel]),
     
     % Check if level up
     (   NewEXP >= EXPNeeded ->
@@ -397,20 +417,20 @@ give_exp_to_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXP
         NewCurrentHP is HP + HPIncrease,
         
         % Update Pokemon data
-        retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
-        assertz(party_pokemon(Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP)),
+        retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
+        assertz(party_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP)),
         
-        format('~w NAIK LEVEL! Lv~w -> Lv~w~n', [Species, Level, NextLevel]),
+        format('~w (ID:~w) NAIK LEVEL! Lv~w -> Lv~w~n', [Species, ID, Level, NextLevel]),
         format('Stats baru: HP ~w/~w | ATK ~w | DEF ~w~n', [NewCurrentHP, NewMaxHP, NewATK, NewDEF]),
         
         % Check for another level up 
         (   RemainingEXP >= (BaseExpLevel * (NextLevel + 1)) ->
-            give_exp_to_pokemon(Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP, 0)
+            give_exp_to_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP, 0)
         ;   true
         )
     ;   % No level up, just update EXP
-        retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
-        assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, NewEXP))
+        retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
+        assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, NewEXP))
     ).
 
 show_battle_result(win, Pokemon) :-

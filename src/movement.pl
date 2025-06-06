@@ -55,22 +55,26 @@ process_move(Direction) :-
 heal_pokemon :-
     % Party Pokemon
     forall(
-        party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+        party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, party)
     ),
     % Inventory Pokemon  
     forall(
-        inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-        heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+        inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, inventory)
     ).
 
-heal_single_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
+
+heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, Location) :-
     NewHP is min(MaxHP, HP + floor(MaxHP * 0.2)),
-    (   retract(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-        assertz(party_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
-    ;   retract(inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-        assertz(inventory_pokemon(Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
+    (   Location = party ->
+        retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+        assertz(party_pokemon(ID, Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
+    ;   Location = inventory ->
+        retract(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+        assertz(inventory_pokemon(ID, Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
     ).
+
 
 /* GRASS INTERACTION */
 handle_grass(X, Y) :-
@@ -107,7 +111,7 @@ catch_pokemon(Species, Rarity, Level) :-
     ->  calculate_catch_rate(Rarity, CatchRate),
         (   CatchRate > 50
         ->  format('Berhasil menangkap ~w!~n', [Species]),
-            add_to_inventory(Species, Level),
+            add_to_inventory_caught(Species, Level),
             update_pokeball_count
         ;   format('Gagal menangkap ~w! Pertarungan belum diimplementasikan.~n', [Species])
         )
@@ -132,12 +136,15 @@ update_pokeball_count :-
     assertz(inventory(pokeball, NewCount)).
 
 /* INVENTORY MANAGEMENT */
-add_to_inventory(Species, Level) :-
+add_to_inventory_caught(Species, Level) :-
     pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], [Skill1, Skill2], _),
     MaxHP is BaseHP + (Level * 2),
     ATK is BaseATK + Level,
     DEF is BaseDEF + Level,
-    assertz(inventory_pokemon(Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2], 0)).
+    get_next_pokemon_id(ID), % Get unique ID
+    assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2], 0)),
+    format('~w assigned ID: ~w~n', [Species, ID]).
+
 
 /* MOVE COMMANDS */
 moveRight :- process_move(right).

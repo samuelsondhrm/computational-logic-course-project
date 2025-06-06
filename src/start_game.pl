@@ -5,10 +5,24 @@
 :- include('game_state.pl').
 :- include('inventory.pl').
 
+init_pokemon_id_counter :-
+    retractall(next_pokemon_id(_)),
+    assertz(next_pokemon_id(1)).
+
+get_next_pokemon_id(ID) :-
+    next_pokemon_id(ID),
+    NextID is ID + 1,
+    retract(next_pokemon_id(ID)),
+    assertz(next_pokemon_id(NextID)).
+
 % Inisialisasi permainan
 start_game :-
 	% inisialisasi rng
 	randomize,
+
+    % inisialisasi id
+    init_pokemon_id_counter,
+
     % Meminta input nama pemain
     write('Masukkan nama pemain: '), nl,
     read(PlayerName),
@@ -87,22 +101,20 @@ choose_starters :-
 % Menambahkan starter Pokémon langsung ke party
 add_starters_to_party([]).
 add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest]) :-
-    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, 0)),
-    assertz(player_pokemon(Species)),
+    get_next_pokemon_id(ID), % Get unique ID
+    assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, 0)),
+    assertz(player_pokemon(ID)), % Store ID instead of species
     add_starters_to_party(Rest).
 
 
 % Menampilkan party
 show_party :-
-    findall(Dump, party_pokemon(Dump, _, _, _, _, _, _, _), PtyPkmnRes),
+    findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PtyPkmnRes),
     length(PtyPkmnRes, SumPtyPkmn),
     format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
-    forall(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
-           (write('- '), write(Species), write(' (Lv '), write(Level), write(')'),
-            write(' [HP: '), write(HP), write('/'), write(MaxHP), 
-            write(' | ATK: '), write(ATK),
-            write(' | DEF: '), write(DEF),
-            write(' | EXP: '), write(EXP), write(']'), nl)).
+    forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
+           (format('- ID:~w ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
+                   [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP]))).
             
 % Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).

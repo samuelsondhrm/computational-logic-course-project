@@ -2,7 +2,7 @@
 :- dynamic(player_name/1).
 
 % Deklarasi fakta dinamis untuk inventory Pokémon
-:- dynamic(inventory_pokemon/8).
+:- dynamic(inventory_pokemon/9).
 
 % Rule untuk menambahkan Pokémon ke inventory
 add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
@@ -10,42 +10,42 @@ add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
 
 % Rule untuk menampilkan semua pokemon dalam inventory
 show_inventory_pokemon :-
-    (inventory_pokemon(_, _, _, _, _, _, _, _) ->
-    findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _, _), InvPkmnRes),
+    (inventory_pokemon(_, _, _, _, _, _, _, _, _) ->
+    findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), InvPkmnRes),
     length(InvPkmnRes, SumInvPkmn),
     format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
-    (   inventory_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-        format(' - ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | EXP: ~d | Skills: ~w]~n',
-               [Species, Level, HP, MaxHP, ATK, DEF, EXP, Skills]),
+    (   inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        format(' - ID:~w ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | EXP: ~d | Skills: ~w]~n',
+               [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP, Skills]),
         fail
     ;   true
     ) ;
     write('Tidak ada Pokemon dalam inventory Anda.'), nl).
 	
 show_items :-
-	(inventory(_, _) ->
-		findall(Qty, inventory(_, Qty), InvRes),
-		sum_list(InvRes, SumItem),
-		format('~w/40 slot diisi oleh item~n', [SumItem]),
-		forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
-		write('Tidak ada item dalam inventory Anda'), nl).
+    (inventory(_, _) ->
+        findall(Qty, inventory(_, Qty), InvRes),
+        sum_list(InvRes, SumItem),
+        format('~w/40 slot diisi oleh item~n', [SumItem]),
+        forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
+        write('Tidak ada item dalam inventory Anda'), nl).
 
 % Rule untuk menampilkan inventory dalam bentuk list
 show_inventory :- 
-	X is 40,
-	findall(Qty, inventory(_, Qty), InvRes),
-	sum_list(InvRes, SumItem),
-	X1 is X - SumItem,
-	findall(Dump, inventory_pokemon(Dump, _, _, _, _, _, _), InvPkmnRes),
-	length(InvPkmnRes, SumInvPkmn),
-	X2 is X1 - SumInvPkmn,
-	format('~w/40 slot inventory bebas.~n', [X2]),
-	write('=== Inventory ==='), nl,
-	write('Items: '), nl,
-	show_items,
-	write('Pokemon: '), nl,
-	show_inventory_pokemon.
-
+    X is 40,
+    findall(Qty, inventory(_, Qty), InvRes),
+    sum_list(InvRes, SumItem),
+    X1 is X - SumItem,
+    findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), InvPkmnRes),
+    length(InvPkmnRes, SumInvPkmn),
+    X2 is X1 - SumInvPkmn,
+    format('~w/40 slot inventory bebas.~n', [X2]),
+    write('=== Inventory ==='), nl,
+    write('Items: '), nl,
+    show_items,
+    write('Pokemon: '), nl,
+    show_inventory_pokemon.
+	
 % Rule untuk mengubah integer ke bentuk atom
 % atom mirip dengan string tapi tidak sama (tidak ada string dalam GNU prolog)
 int_to_atom(Int, Atom) :-
@@ -79,67 +79,87 @@ max_list_atlen([H|T], Len) :-
 
 % Rule untuk menampilkan inventory dalam bentuk grid
 show_inventory_grid :- 
-	findall([Item, Qty], inventory(Item, Qty), InvInter),
-	process_item_list(InvInter, InvRes),
-	findall([Species, Level], inventory_pokemon(Species, Level, _, _, _, _, _), InvPkmnInter),
-	append_lvl_to_name(InvPkmnInter, InvPkmnRes),
-	append(InvRes, InvPkmnRes, TotalRes),
-	length(TotalRes, TotalCount),
-	format('~w/40 slot inventory diisi.~n', [TotalCount]),
-	max_list_atlen(TotalRes, MaxLen),
-	show_inventory_grid(0, 0, TotalRes, MaxLen).
+    findall([Item, Qty], inventory(Item, Qty), InvInter),
+    process_item_list(InvInter, InvRes),
+    findall([Species, Level], inventory_pokemon(_, Species, Level, _, _, _, _, _, _), InvPkmnInter),
+    append_lvl_to_name(InvPkmnInter, InvPkmnRes),
+    append(InvRes, InvPkmnRes, TotalRes),
+    length(TotalRes, TotalCount),
+    format('~w/40 slot inventory diisi.~n', [TotalCount]),
+    max_list_atlen(TotalRes, MaxLen),
+    show_inventory_grid(0, 0, TotalRes, MaxLen).
+	
 show_inventory_grid(5, 1, _, _) :- !.
 show_inventory_grid(0, 0, TotalRes, MaxLen) :-
-	write('+'),
-	Len is MaxLen + 2,
-	forall(between(1,8,_), (
-		forall(between(1,Len,_), write('-')),
-		write('+')
-	)), nl,
-	show_inventory_grid(0, 1, TotalRes, MaxLen).
+    write('+'),
+    Len is MaxLen + 2,
+    forall(between(1,8,_), (
+        forall(between(1,Len,_), write('-')),
+        write('+')
+    )), nl,
+    show_inventory_grid(0, 1, TotalRes, MaxLen).
 show_inventory_grid(Y, 1, TotalRes, MaxLen) :-
-	write('|'),
-	Len is MaxLen + 2,
-	forall(between(1,8,_), (
-		forall(between(1,Len,_), write(' ')),
-		write('|')
-	)), nl,
-	show_inventory_grid(0, Y, 2, TotalRes, MaxLen).
+    write('|'),
+    Len is MaxLen + 2,
+    forall(between(1,8,_), (
+        forall(between(1,Len,_), write(' ')),
+        write('|')
+    )), nl,
+    show_inventory_grid(0, Y, 2, TotalRes, MaxLen).
 show_inventory_grid(Y, 3, TotalRes, MaxLen) :-
-	write('|'),
-	Len is MaxLen + 2,
-	forall(between(1,8,_), (
-		forall(between(1,Len,_), write(' ')),
-		write('|')
-	)), nl,
-	write('+'),
-	forall(between(1,8,_), (
-		forall(between(1,Len,_), write('-')),
-		write('+')
-	)), nl,
-	Y1 is Y + 1,
-	show_inventory_grid(Y1, 1, TotalRes, MaxLen).
+    write('|'),
+    Len is MaxLen + 2,
+    forall(between(1,8,_), (
+        forall(between(1,Len,_), write(' ')),
+        write('|')
+    )), nl,
+    write('+'),
+    forall(between(1,8,_), (
+        forall(between(1,Len,_), write('-')),
+        write('+')
+    )), nl,
+    Y1 is Y + 1,
+    show_inventory_grid(Y1, 1, TotalRes, MaxLen).
 show_inventory_grid(X, Y, 2, [H|T], MaxLen) :-
-	X < 8,
-	(X =:= 0 ->
-		write('| ') ;
-		write(' ')),
-	format('~w', [H]),
-	atom_length(H, StrLen),
-	Rem is MaxLen - StrLen,
-	forall(between(1,Rem,_), write(' ')),
-	write(' |'),
-	X1 is X + 1,
-	show_inventory_grid(X1, Y, 2, T, MaxLen).
+    X < 8,
+    (X =:= 0 ->
+        write('| ') ;
+        write(' ')),
+    format('~w', [H]),
+    atom_length(H, StrLen),
+    Rem is MaxLen - StrLen,
+    forall(between(1,Rem,_), write(' ')),
+    write(' |'),
+    X1 is X + 1,
+    show_inventory_grid(X1, Y, 2, T, MaxLen).
 show_inventory_grid(X, Y, 2, [], MaxLen) :-
-	X < 8,
-	(X =:= 0 ->
-		write('| ') ;
-		write(' ')),
-	forall(between(1,MaxLen,_), write(' ')),
-	write(' |'),
-	X1 is X + 1,
-	show_inventory_grid(X1, Y, 2, [], MaxLen).
+    X < 8,
+    (X =:= 0 ->
+        write('| ') ;
+        write(' ')),
+    forall(between(1,MaxLen,_), write(' ')),
+    write(' |'),
+    X1 is X + 1,
+    show_inventory_grid(X1, Y, 2, [], MaxLen).
 show_inventory_grid(8, Y, 2, T, MaxLen) :-
-	nl,
-	show_inventory_grid(Y, 3, T, MaxLen).
+    nl,
+    show_inventory_grid(Y, 3, T, MaxLen).
+
+move_to_party(ID) :-
+    inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+    retract(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    assertz(player_pokemon(ID)),
+    format('~w (ID:~w) moved to party!~n', [Species, ID]).
+
+move_to_inventory(ID) :-
+    party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+    retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    retract(player_pokemon(ID)),
+    assertz(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    format('~w (ID:~w) moved to inventory!~n', [Species, ID]).
+
+get_pokemon_info(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
+    (   party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+    ;   inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+    ).
