@@ -393,7 +393,7 @@ give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP,
     NewEXP is CurrentEXP + EXPGained,
     
     % Get Pokemon rarity for EXP calculation
-    pokemon_data(Species, Rarity, _, [BaseHP, BaseATK, BaseDEF], _, _),
+    pokemon_data(Species, Rarity, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
     base_exp_level(Rarity, BaseExpLevel),
     
     % Calculate EXP needed for NEXT level
@@ -416,21 +416,45 @@ give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP,
         HPIncrease is NewMaxHP - MaxHP,
         NewCurrentHP is HP + HPIncrease,
         
+        % Check if Pokemon learns new skills at level 10
+        OldSkillCount is length(Skills),
+        get_skills_for_level(AllSkills, NextLevel, NewSkills),
+        NewSkillCount is length(NewSkills),
+        
         % Update Pokemon data
         retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
-        assertz(party_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP)),
+        assertz(party_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, NewSkills, RemainingEXP)),
         
         format('~w (ID:~w) NAIK LEVEL! Lv~w -> Lv~w~n', [Species, ID, Level, NextLevel]),
         format('Stats baru: HP ~w/~w | ATK ~w | DEF ~w~n', [NewCurrentHP, NewMaxHP, NewATK, NewDEF]),
         
+        % Check if learned new skill at level 10
+        (   NextLevel =:= 10, NewSkillCount > OldSkillCount ->
+            length(AllSkills, TotalSkills),
+            (   TotalSkills >= 2 ->
+                nth1(2, AllSkills, SecondSkill),
+                format('~w (ID:~w) mempelajari skill baru: ~w!~n', [Species, ID, SecondSkill])
+            ;   true
+            )
+        ;   true
+        ),
+        
         % Check for another level up 
         (   RemainingEXP >= (BaseExpLevel * (NextLevel + 1)) ->
-            give_exp_to_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, Skills, RemainingEXP, 0)
+            give_exp_to_pokemon(ID, Species, NextLevel, NewCurrentHP, NewMaxHP, NewATK, NewDEF, NewSkills, RemainingEXP, 0)
         ;   true
         )
     ;   % No level up, just update EXP
         retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
         assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, NewEXP))
+    ).
+
+get_skills_for_level(AllSkills, Level, Skills) :-
+    (   Level >= 10 ->
+        Skills = AllSkills  % Give all skills at level 10+
+    ;   AllSkills = [FirstSkill|_] ->
+        Skills = [FirstSkill]  % Only first skill below level 10
+    ;   Skills = []  % No skills if none available
     ).
 
 show_battle_result(win, Pokemon) :-

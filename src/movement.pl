@@ -137,14 +137,22 @@ update_pokeball_count :-
 
 /* INVENTORY MANAGEMENT */
 add_to_inventory_caught(Species, Level) :-
-    pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], [Skill1, Skill2], _),
+    pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
     MaxHP is BaseHP + (Level * 2),
     ATK is BaseATK + Level,
     DEF is BaseDEF + Level,
-    get_next_pokemon_id(ID), % Get unique ID
-    assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, [Skill1, Skill2], 0)),
+    get_next_pokemon_id(ID),
+    get_skills_for_level(AllSkills, Level, Skills),
+    assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
     format('~w assigned ID: ~w~n', [Species, ID]).
 
+get_skills_for_level(AllSkills, Level, Skills) :-
+    (   Level >= 10 ->
+        Skills = AllSkills  
+    ;   AllSkills = [FirstSkill|_] ->
+        Skills = [FirstSkill]  
+    ;   Skills = []  
+    ).
 
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
