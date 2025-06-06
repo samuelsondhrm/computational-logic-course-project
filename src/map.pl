@@ -126,25 +126,40 @@ take(N, List, Taken, Rest) :-
 
 /* SHOW MAP WITH GRID */
 show_map :-
-    write('   '), forall(between(0,7,X), (write(X), write(' '))), nl,
-    write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl,
+    write('       '), forall(between(0,7,X), (write(X), write('    '))), nl,
+    write('   +'), forall(between(0,7,_), write('----+')), nl,
     forall(between(0,7,Y), (
-        write(Y), write(' |'),
+        write(Y), write('  |'),
         forall(between(0,7,X), (
+            write(' '),
             (player_position(X, Y) -> write('P')
             ; cell(X,Y,Symbol) -> write(Symbol)
             ; write(' ')),
-            write('|')
+            write('  |')
         )),
         nl,
-        write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl
+        write('   +'), forall(between(0,7,_), write('----+')), nl
     )).
+
 
 /* SHOW MAP WITH MOVEMENT LEFT */
 showMap :-
     movement_left(Moves),
     format('Move left: ~d~n', [Moves]),
-    show_map.
+    write('       '), forall(between(0,7,X), (write(X), write('    '))), nl,
+    write('   +'), forall(between(0,7,_), write('----+')), nl,
+    forall(between(0,7,Y), (
+        write(Y), write('  |'),
+        forall(between(0,7,X), (
+            write(' '),
+            (player_position(X, Y) -> write('P')
+            ; cell(X,Y,Symbol) -> write(Symbol)
+            ; write(' ')),
+            write('  |')
+        )),
+        nl,
+        write('   +'), forall(between(0,7,_), write('----+')), nl
+    )).
 
 /* CHECK LOCATION */
 check_location(X, Y) :-
@@ -155,17 +170,16 @@ check_location(X, Y) :-
 	
 /* SHOW MAP WITH ALTERNATE DISPLAY */
 show_map_alt :-
-    write('   '), forall(between(0,7,X), (write(X), write(' '))), nl,
-    write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl,
+    write('     '), forall(between(0,7,X), (write(X), write('   '))), nl,
+    write('   +-'), forall(between(0,7,_), write('---+')), nl,
     forall(between(0,7,Y), (
-        write(Y), write('| '),
+        write(Y), write('  | '),
         forall(between(0,7,X), (
             (player_position(X, Y) -> write('P')
             ; cell(X,Y,Symbol) -> write(Symbol)
             ; write('.')),
-            write(' ')
+            write(' | ')
         )),
-		write('|'),
-        nl
-    )),
-	write(' +'), forall(between(0,7,_), write('--')), write('-+'), nl.
+        nl,
+        write('   +-'), forall(between(0,7,_), write('---+')), nl
+    )).

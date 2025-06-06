@@ -5,10 +5,24 @@
 :- include('game_state.pl').
 :- include('inventory.pl').
 
+init_pokemon_id_counter :-
+    retractall(next_pokemon_id(_)),
+    assertz(next_pokemon_id(1)).
+
+get_next_pokemon_id(ID) :-
+    next_pokemon_id(ID),
+    NextID is ID + 1,
+    retract(next_pokemon_id(ID)),
+    assertz(next_pokemon_id(NextID)).
+
 % Inisialisasi permainan
 start_game :-
 	% inisialisasi rng
 	randomize,
+
+    % inisialisasi id
+    init_pokemon_id_counter,
+
     % Meminta input nama pemain
     write('Masukkan nama pemain: '), nl,
     read(PlayerName),
@@ -61,16 +75,26 @@ start_game :-
     write('Gunakan perintah seperti moveRight, moveLeft, moveUp, moveDown untuk bergerak.'), nl,
     write('Gunakan showMap untuk melihat peta kapan saja.'), nl.
 
+% Buatkan skill untuk pokemon berdasarkan skill
+get_skills_for_level(AllSkills, Level, Skills) :-
+    (   Level >= 10 ->
+        Skills = AllSkills  % Give all skills at level 10+
+    ;   AllSkills = [FirstSkill|_] ->
+        Skills = [FirstSkill]  % Only first skill below level 10
+    ;   Skills = []  % No skills if none available
+    ).
+
 % Mencari Pokémon starter (hanya Charmander, Squirtle, Pidgey)
 find_common_pokemon(Pool) :-
-    findall(pokemon(Species, Level, HP, MaxHP, ATK, DEF, [Skill]),
+    findall(pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills),
         (member(Species, [charmander, squirtle, pidgey]),
-         pokemon_data(Species, common, _, [BaseHP,BaseATK,BaseDEF], [Skill|_], _),
+         pokemon_data(Species, common, _, [BaseHP,BaseATK,BaseDEF], AllSkills, _),
          Level = 5,
          MaxHP is BaseHP + (Level * 2),
          HP is MaxHP,
          ATK is BaseATK + Level,
-         DEF is BaseDEF + Level),
+         DEF is BaseDEF + Level,
+         get_skills_for_level(AllSkills, Level, Skills)),
         Pool).
 
 % Pilih Pokémon starter (langsung masuk ke party)
@@ -87,22 +111,20 @@ choose_starters :-
 % Menambahkan starter Pokémon langsung ke party
 add_starters_to_party([]).
 add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest]) :-
-    assertz(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills, 0)),
-    assertz(player_pokemon(Species)),
+    get_next_pokemon_id(ID), % Get unique ID
+    assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, 0)),
+    assertz(player_pokemon(ID)), % Store ID instead of species
     add_starters_to_party(Rest).
 
 
 % Menampilkan party
 show_party :-
-    findall(Dump, party_pokemon(Dump, _, _, _, _, _, _, _), PtyPkmnRes),
+    findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PtyPkmnRes),
     length(PtyPkmnRes, SumPtyPkmn),
     format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
-    forall(party_pokemon(Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
-           (write('- '), write(Species), write(' (Lv '), write(Level), write(')'),
-            write(' [HP: '), write(HP), write('/'), write(MaxHP), 
-            write(' | ATK: '), write(ATK),
-            write(' | DEF: '), write(DEF),
-            write(' | EXP: '), write(EXP), write(']'), nl)).
+    forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
+           (format('- ID:~w ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
+                   [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP]))).
             
 % Menampilkan list Pokémon dengan nomor
 display_pokemon_list([], _).
@@ -138,14 +160,16 @@ get_two_valid_choices(Pool, Choices) :-
 
 % Membuat instance Pokémon starter dari pilihan
 create_starter_pokemon([pokemon(S1,_,_,_,_,_,_), pokemon(S2,_,_,_,_,_,_)], 
-                       [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,[Skill1]), 
-                        pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,[Skill2])]) :-
-    pokemon_data(S1, common, _, [BHP1,BATK1,BDEF1], [Skill1|_], _),
+                       [pokemon(S1,5,HP1,MaxHP1,ATK1,DEF1,Skills1), 
+                        pokemon(S2,5,HP2,MaxHP2,ATK2,DEF2,Skills2)]) :-
+    pokemon_data(S1, common, _, [BHP1,BATK1,BDEF1], AllSkills1, _),
+    get_skills_for_level(AllSkills1, 5, Skills1), % Level 5 = only first skill
     MaxHP1 is BHP1 + (5 * 2),
     HP1 is MaxHP1,
     ATK1 is BATK1 + 5,
     DEF1 is BDEF1 + 5,
-    pokemon_data(S2, common, _, [BHP2,BATK2,BDEF2], [Skill2|_], _),
+    pokemon_data(S2, common, _, [BHP2,BATK2,BDEF2], AllSkills2, _),
+    get_skills_for_level(AllSkills2, 5, Skills2), % Level 5 = only first skill
     MaxHP2 is BHP2 + (5 * 2),
     HP2 is MaxHP2,
     ATK2 is BATK2 + 5,
