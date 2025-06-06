@@ -5,6 +5,63 @@
 :- include('game_state.pl').
 :- include('inventory.pl').
 
+% Buatkan skill untuk pokemon berdasarkan skill
+get_skills_for_level(AllSkills, Level, Skills) :-
+    (   Level >= 10 ->
+        Skills = AllSkills  % Give all skills at level 10+
+    ;   AllSkills = [FirstSkill|_] ->
+        Skills = [FirstSkill]  % Only first skill below level 10
+    ;   Skills = []  % No skills if none available
+    ).
+
+show_pokemon_logo :-
+    write('                                  ,\'\\                               '), nl,
+    write('    _.----.        ____         ,\'  _\\   ___    ___     ____      '), nl,
+    write('_,-\'       `.     |    |  /`.   \\,-\'    |   \\  /   |   |    \\  |`.'), nl,
+    write('\\      __    \\    \'-. | /   `.  ___    |    \\/    |   \'-. \\ |  |'), nl,
+    write(' \\.    \\ \\   |  __  |  |/    ,\',\'_  `.  |          | __  |    \\|  |'), nl,
+    write('   \\    \\/   /,\' _`.|      ,\' / / / /   |          ,\' _`.|     |  |'), nl,
+    write('    \\     ,-\'/  /   \\    ,\'   | \\/ / ,`.|         /  /   \\  |     |'), nl,
+    write('     \\    \\ |   \\_/  |   `-.  \\    `\'  /|  |    ||   \\_/  | |\\    |'), nl,
+    write('      \\    \\ \\      /       `-.\`.___,-\' |  |\\  /| \\      /  | |   |'), nl,
+    write('       \\    \\ `.__,\'|  |`-._    `|      |__| \\/ |  `.__,\'|  | |   |'), nl,
+    write('        \\_.-\'       |__|    `-._|              \'-.|     \'-. | |   |'), nl,
+    write('                                `\'                            \'-._|'), nl,
+    write('                    -=- PROLOG EDITION -=-                         '), nl,
+    nl.
+
+show_trainer_art :-
+    write('░▒▓████████▓▒░▒▓██████▓▒░░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░       ░▒▓██████▓▒░░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░'), nl,
+    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░    '), nl,
+    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░    '), nl,
+    write('░▒▓██████▓▒░░▒▓████████▓▒░▒▓███████▓▒░░▒▓██████▓▒░        ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░'), nl,
+    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░ '), nl,
+    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░'), nl,
+    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░       ░▒▓██████▓▒░ ░▒▓██████▓▒░   ░▒▓█▓▒░ '), nl,
+    nl,
+    nl,
+    write('░▒▓███████▓▒░ ░▒▓██████▓▒░░▒▓███████▓▒░▒▓████████▓▒░▒▓█▓▒░▒▓███████▓▒░ ░▒▓██████▓▒░        ░▒▓███████▓▒░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░▒▓████████▓▒░ '), nl,
+    write('░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░      ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
+    write('░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
+    write('░▒▓███████▓▒░░▒▓████████▓▒░▒▓███████▓▒░  ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒▒▓███▓▒░       ░▒▓██████▓▒░░▒▓████████▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
+    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░             ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
+    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░             ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
+    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░       ░▒▓███████▓▒░░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░  ░▒▓█▓▒░     '), nl,
+    nl,
+    nl,
+    write('                                     -=- PROLOG EDITION -=-                         '), nl,
+    nl.
+   
+    
+  
+    
+    
+    
+    nl,
+    nl,
+    write('                                     -=- PROLOG EDITION -=-                         '), nl,
+    nl.
+
 init_pokemon_id_counter :-
     retractall(next_pokemon_id(_)),
     assertz(next_pokemon_id(1)).
@@ -17,6 +74,16 @@ get_next_pokemon_id(ID) :-
 
 % Inisialisasi permainan
 start_game :-
+clear_screen,
+    show_pokemon_logo,
+    sleep(2),  % Pause to show logo
+    clear_screen,
+    show_trainer_art,
+    sleep(1),  % Pause to show trainer
+    write('========================================================'), nl,
+    write('                 PETUALANGAN DIMULAI!                    '), nl,
+    write('========================================================'), nl,
+    nl,
 	% inisialisasi rng
 	randomize,
 
@@ -75,14 +142,7 @@ start_game :-
     write('Gunakan perintah seperti moveRight, moveLeft, moveUp, moveDown untuk bergerak.'), nl,
     write('Gunakan showMap untuk melihat peta kapan saja.'), nl.
 
-% Buatkan skill untuk pokemon berdasarkan skill
-get_skills_for_level(AllSkills, Level, Skills) :-
-    (   Level >= 10 ->
-        Skills = AllSkills  % Give all skills at level 10+
-    ;   AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill]  % Only first skill below level 10
-    ;   Skills = []  % No skills if none available
-    ).
+
 
 % Mencari Pokémon starter (hanya Charmander, Squirtle, Pidgey)
 find_common_pokemon(Pool) :-
