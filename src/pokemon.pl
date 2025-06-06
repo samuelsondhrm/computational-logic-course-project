@@ -16,18 +16,16 @@ pokemon_data(mewtwo, legendary, pyschic, [210,280,230], [pyschic_blast, mind_sho
 % Format: skill_data(SkillName, Type, Power, BonusEffect)
 skill_data(tackle, normal, 35, none).
 skill_data(scratch, normal, 35, none).
-skill_data(ember, fire, 40, burn(3, 2, 0.1)).
+skill_data(ember, fire, 40, chance_effect(0.3, dot(3, 2))).       % 30% chance to apply DoT
 skill_data(water_gun, water, 40, none).
-skill_data(gust, flying, 35, none).
-skill_data(fire_spin, fire, 35, burn(5, 2, 1)).
-skill_data(bubble, water, 30, atk(3, 0.1)).
-skill_data(thunder_shock, electric, 40, paralyze(0.1)).
-skill_data(quick_attack, normal, 30, attack_first).
+skill_data(gust, flying, 30, none).
+skill_data(fire_spin, fire, 35, chance_effect(0.5, dot(5, 2))).   % 50% chance to apply DoT
+skill_data(bubble, water, 30, chance_effect(0.4, atk_down(3))).    % 40% chance to lower ATK
+skill_data(thunder_shock, electric, 40, chance_effect(0.2, paralyze)). % 20% chance to paralyze
+skill_data(quick_attack, normal, 30, none).
 skill_data(rock_throw, rock, 50, none).
-skill_data(rest, normal, 0, heal(0.4)).
-skill_data(ice_shard, ice, 40, attack_first).
-skill_data(psychic_blast, pyschic, 25, confuse(0.2)).
-skill_data(mind_shock, pyschic, 20, [attack_whole_team, cooldown(2)]).
+skill_data(rest, normal, 0, [heal(0.4), sleep(1)]).               % Always applies effect
+skill_data(ice_shard, ice, 40, none).
 
 % Pool rarity dengan starter
 rarity_pool(common, [charmander, squirtle, pidgey, charmeleon, wartortle]).

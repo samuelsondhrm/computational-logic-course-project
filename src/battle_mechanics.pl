@@ -6,6 +6,11 @@
 :- dynamic(current_player_party/1).
 :- dynamic(current_active_pokemon/1).
 :- dynamic(current_opponent/1).
+:- dynamic(dot_effect/4).      % dot_effect(PokemonID, DamagePerTurn, TurnsLeft, EffectSource)
+:- dynamic(atk_down/2).        % atk_down(PokemonID, Amount)
+:- dynamic(paralyzed/1).       % paralyzed(PokemonID)
+:- dynamic(sleeping/2).        % sleeping(PokemonID, TurnsLeft)
+
 
 % HELPER FUNCTIONS
 show_border :- format('================================================~n', []).
@@ -63,7 +68,69 @@ choose_active_pokemon(ID) :- % Now takes ID instead of species name
     assertz(current_active_pokemon(1)),
     format('~w (ID:~w) dikirim ke arena!~n', [Species, ID]),
     battle_loop.
+use_skill_action(Species, Skill, Power) :-
+    active_pokemon(opponent, OpponentP),
+    skill_data(Skill, _, Power, Effect),
+    update_opponent_hp(OpponentP, Power),
+    format('~w menggunakan ~w!~n', [Species, Skill]),
+    format('Damage: ~w~n', [Power]),
+    apply_chance_effect(Effect, OpponentP, Species, Skill).
 
+apply_chance_effect(none, _, _, _).
+apply_chance_effect(chance_effect(Chance, Effect), Target, Source, Skill) :-
+    random(0.0, 1.0, Roll),
+    (Roll < Chance ->
+        apply_effect(Effect, Target, Source, Skill)
+    ; true).
+apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
+    active_pokemon(player, PlayerID),
+    pokemon_hp(PlayerID, CurrentHP),
+    party_pokemon(PlayerID, _, _, _, MaxHP, _, _, _, _),
+    HealAmount is round(MaxHP * Percent),
+    NewHP is min(MaxHP, CurrentHP + HealAmount),
+    retractall(pokemon_hp(PlayerID, _)),
+    assertz(pokemon_hp(PlayerID, NewHP)),
+    assertz(sleeping(PlayerID, Turns)),
+    format('~w pulih ~w HP dan tertidur selama ~w giliran!~n', [Source, HealAmount, Turns]).
+
+apply_effect(dot(Damage, Turns), Target, _, Skill) :-
+    assertz(dot_effect(Target, Damage, Turns, Skill)),
+    format('~w terkena efek damage berkelanjutan!~n', [Target]).
+apply_effect(atk_down(Amount), Target, _, _) :-
+    assertz(atk_down(Target, Amount)),
+    format('~w kehilangan ~w ATK!~n', [Target, Amount]).
+apply_effect(paralyze, Target, _, _) :-
+    assertz(paralyzed(Target)),
+    format('~w terkena paralysis!~n', [Target]).
+
+% Add this to process effects at the start of each turn
+process_turn_effects(PokemonID) :-
+    % Process DoT effects
+    forall(dot_effect(PokemonID, Damage, TurnsLeft, Skill),
+           update_dot_effect(PokemonID, Damage, TurnsLeft, Skill)),
+    
+    % Process paralysis
+    (paralyzed(PokemonID) ->
+        random(0.0, 1.0, ParaRoll),
+        (ParaRoll < 0.5 ->  % 50% chance to skip turn if paralyzed
+            format('~w terlalu lumpuh untuk bergerak!~n', [PokemonID]),
+            fail
+        ; true)
+    ; true),
+    
+    % Process sleep
+    (sleeping(PokemonID, TurnsLeft) ->
+        NewTurns is TurnsLeft - 1,
+        (NewTurns =< 0 ->
+            retractall(sleeping(PokemonID, _)),
+            format('~w terbangun!~n', [PokemonID])
+        ;
+            retractall(sleeping(PokemonID, _)),
+            assertz(sleeping(PokemonID, NewTurns)),
+            format('~w masih tertidur...~n', [PokemonID]),
+            fail
+        )
+    ; true).
 
 % BATTLE DISPLAY
 print_battle_status :-
@@ -226,10 +293,18 @@ show_skills([Skill1, Skill2, Skill3, Skill4]) :-
     format('4. ~w~n', [Skill4]).
 
 use_skill_action(Species, Skill, Power) :-
-    active_pokemon(opponent, OpponentP),
-    update_opponent_hp(OpponentP, Power),
-    format('~w menggunakan ~w!~n', [Species, Skill]),
-    format('Damage: ~w~n~n', [Power]).
+    skill_data(Skill, _, Power, Effect),
+    (Effect = [heal(_), sleep(_)] ->
+        % Handle healing effect
+        active_pokemon(opponent, OpponentP),
+        apply_chance_effect(Effect, OpponentP, Species, Skill)
+    ;   % Handle damage and other effects
+        active_pokemon(opponent, OpponentP),
+        update_opponent_hp(OpponentP, Power),
+        format('~w menggunakan ~w!~n', [Species, Skill]),
+        format('Damage: ~w~n', [Power]),
+        apply_chance_effect(Effect, OpponentP, Species, Skill)
+    ).
 
 % ENEMY AI
 enemy_turn :-
@@ -270,26 +345,39 @@ defend_opponent :-
     assertz(defending(opponent)),
     active_pokemon(opponent, OpponentPokemon),
     format('~w mengambil sikap bertahan, siap menahan serangan!~n', [OpponentPokemon]).
-
+    
+handle_opponent_attack_skill(OpponentPokemon, Skill, Power) :-
+    active_pokemon(player, PlayerID),
+    pokemon_hp(PlayerID, PlayerHP),
+    NewPlayerHP is PlayerHP - Power,
+    retractall(pokemon_hp(PlayerID, _)),
+    assertz(pokemon_hp(PlayerID, NewPlayerHP)),
+    party_pokemon(PlayerID, PlayerSpecies, _, _, _, _, _, _, _),
+    format('~w melancarkan ~w!~n', [OpponentPokemon, Skill]),
+    format('Damage: ~w~n', [Power]),
+    format('HP ~w tersisa: ~w~n', [PlayerSpecies, NewPlayerHP]).
 skill_opponent :-
     active_pokemon(opponent, OpponentPokemon),
-    pokemon_data(OpponentPokemon, _, _, _, Skills, _), % Use pokemon_data directly
+    pokemon_data(OpponentPokemon, _, _, _, Skills, _),
     length(Skills, NumSkills),
     (   NumSkills > 0 ->
-        random(1, 3, SkillIndex),
+        random(1, NumSkills, SkillIndex),
         nth1(SkillIndex, Skills, Skill),
-        (   skill_data(Skill, _, Damage, _) ->
-            active_pokemon(player, PlayerID),
-            pokemon_hp(PlayerID, PlayerHP),
-            NewPlayerHP is PlayerHP - Damage,
-            retractall(pokemon_hp(PlayerID, _)),
-            assertz(pokemon_hp(PlayerID, NewPlayerHP)),
-            party_pokemon(PlayerID, PlayerSpecies, _, _, _, _, _, _, _),
-            format('~w melancarkan ~w dengan kekuatan dahsyat!~n', [OpponentPokemon, Skill]),
-            format('Damage: ~w~n', [Damage]),
-            format('HP ~w tersisa: ~w~n', [PlayerSpecies, NewPlayerHP])
-        ;   format('Skill "~w" tidak valid untuk ~w, beralih ke serangan!~n', [Skill, OpponentPokemon]),
-            enemy_attack
+        skill_data(Skill, _, Power, Effect),
+        (Effect = [heal(Percent), sleep(Turns)] ->
+            % Handle healing for opponent
+            pokemon_hp(OpponentPokemon, CurrentHP),
+            pokemon_max_hp(OpponentPokemon, MaxHP),
+            HealAmount is round(MaxHP * Percent),
+            NewHP is min(MaxHP, CurrentHP + HealAmount),
+            retractall(pokemon_hp(OpponentPokemon, _)),
+            assertz(pokemon_hp(OpponentPokemon, NewHP)),
+            assertz(sleeping(OpponentPokemon, Turns)),
+            format('~w menggunakan Rest!~n', [OpponentPokemon]),
+            format('~w pulih ~w HP dan tertidur selama ~w giliran!~n', 
+                   [OpponentPokemon, HealAmount, Turns])
+        ;   % Handle normal attack skills
+            handle_opponent_attack_skill(OpponentPokemon, Skill, Power)
         )
     ;   format('Tidak ada skill untuk ~w, beralih ke serangan!~n', [OpponentPokemon]),
         enemy_attack
@@ -349,6 +437,7 @@ check_active_pokemon_fainted :-
     ;   true
     ).
 
+% Modify check_if_battle_over in battle_mechanics.pl
 check_if_battle_over :-
     active_pokemon(opponent, OpponentPokemon),
     pokemon_hp(OpponentPokemon, OpponentHP),
@@ -356,6 +445,10 @@ check_if_battle_over :-
         format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
         % Give EXP to all party Pokemon
         give_exp_to_party(OpponentPokemon),
+        
+        % Add capture chance
+        offer_capture(OpponentPokemon),
+        
         format('========= Pertarungan Selesai! =========~n', []),
         end_battle,
         true  % Battle ended
@@ -370,6 +463,45 @@ check_if_battle_over :-
             true 
         ;   fail  
         )
+    ).
+
+% Add these new predicates to battle_mechanics.pl
+offer_capture(Pokemon) :-
+    format('~nApakah kamu ingin menangkap ~w? (y/n): ', [Pokemon]),
+    read(Choice),
+    (Choice = y ->
+        try_capture_pokemon(Pokemon)
+    ; format('~w dibiarkan pergi.~n', [Pokemon])).
+
+try_capture_pokemon(Pokemon) :-
+    % Get the next available ID
+    findall(ID, (party_pokemon(ID, _, _, _, _, _, _, _, _); inventory_pokemon(ID, _, _, _, _, _, _, _, _)), IDs),
+    (IDs = [] -> NextID = 1 ; max_list(IDs, MaxID), NextID is MaxID + 1),
+    
+    % Get opponent's level
+    opponent_level(Level),
+    
+    % Get Pokemon's base stats
+    pokemon_data(Pokemon, _, _, [BaseHP, BaseATK, BaseDEF], Skills, _),
+    
+    % Calculate stats based on level
+    MaxHP is BaseHP + (Level * 2),
+    ATK is BaseATK + Level,
+    DEF is BaseDEF + Level,
+    
+    % Try to add to party first, if full add to inventory
+    findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PartyIDs),
+    length(PartyIDs, PartySize),
+    
+    (PartySize < 6 ->
+        % Add to party
+        assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+        assertz(player_pokemon(NextID)),
+        format('~w bergabung dengan party-mu!~n', [Pokemon])
+    ; 
+        % Add to inventory
+        assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+        format('~w dikirim ke inventory!~n', [Pokemon])
     ).
 
 give_exp_to_party(OpponentPokemon) :-
@@ -473,4 +605,8 @@ end_battle :-
     retractall(pokemon_hp(_, _)),
     retractall(pokemon_max_hp(_, _)),
     retractall(opponent_level(_)),
-    retractall(defending(_)).
+    retractall(defending(_)),
+    retractall(dot_effect(_, _, _, _)),
+    retractall(atk_down(_, _)),
+    retractall(paralyzed(_)),
+    retractall(sleeping(_, _)).
