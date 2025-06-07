@@ -10,6 +10,7 @@
 :- dynamic(atk_down/2).        % atk_down(PokemonID, Amount)
 :- dynamic(paralyzed/1).       % paralyzed(PokemonID)
 :- dynamic(sleeping/2).        % sleeping(PokemonID, TurnsLeft)
+:- include('bossFight.pl').
 
 
 % HELPER FUNCTIONS
@@ -174,6 +175,7 @@ battle_loop :-
     (   check_if_battle_over
     ->  true  % Battle ended, exit loop
     ;   enemy_turn,
+        decrement_cooldowns,
         (   check_if_battle_over
         ->  true  % Battle ended after enemy turn
         ;   battle_loop  % Continue battle
@@ -308,11 +310,16 @@ use_skill_action(Species, Skill, Power) :-
 
 % ENEMY AI
 enemy_turn :-
-    show_enemy_turn_header,
-    random(1, 4, Action),
-    (   Action = 1 -> enemy_attack
-    ;   Action = 2 -> defend_opponent
-    ;   skill_opponent
+    active_pokemon(opponent, OpponentPokemon),
+    (   OpponentPokemon = mewtwo
+    ->  boss_turn
+    ;
+        show_enemy_turn_header,
+        random(1, 4, Action),
+        (   Action = 1 -> enemy_attack
+        ;   Action = 2 -> defend_opponent
+        ;   skill_opponent
+        )
     ).
 
 show_enemy_turn_header :-

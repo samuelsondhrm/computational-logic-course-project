@@ -17,3 +17,5 @@
 :- dynamic(opponent_level/1).
 :- dynamic(next_pokemon_id/1).
 :- dynamic(interaction_completed/2).
+:- dynamic(skill_cooldown/2).
+:- dynamic(game_result/1).
