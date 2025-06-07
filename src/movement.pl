@@ -141,14 +141,16 @@ catch_pokemon(Species, Rarity, Level) :-
         random(0, 36, RandomBonus),
         CatchRate is BaseRate + RandomBonus,
         random(0, 100, Roll),
-        format('Catch Rate: ~w~n', [CatchRate]),  % PERBAIKI INI - tambah ~n
+        format('Catch Rate: ~w~n', [CatchRate]),  
         
         (   Roll < CatchRate ->
-            write('Berhasil menangkap '), write(Species), write('!'), nl,  % PERBAIKI INI
-            % SIMPLE ADD - Just call inventory.pl function
+            write('Berhasil menangkap '), write(Species), write('!'), nl,  
             add_caught_pokemon(Species, Level)
         ;   write('Gagal menangkap '), write(Species), write('! '), 
-            write(Species), write(' berhasil kabur!'), nl  % PERBAIKI INI
+            write(Species), write(' marah dan menyerang!'), nl,
+            nl,
+            write('Pertarungan dimulai!'), nl,
+            start_battle(Species, Level)
         )
     ;   write('Pokeball habis! Tidak bisa menangkap Pokemon!'), nl
     ).
