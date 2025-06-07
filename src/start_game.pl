@@ -8,10 +8,11 @@
 % Buatkan skill untuk pokemon berdasarkan skill
 get_skills_for_level(AllSkills, Level, Skills) :-
     (   Level >= 10 ->
-        Skills = AllSkills  % Give all skills at level 10+
-    ;   AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill]  % Only first skill below level 10
-    ;   Skills = []  % No skills if none available
+        Skills = AllSkills ;  % Give all skills at level 10+
+        (AllSkills = [FirstSkill|_] ->
+        Skills = [FirstSkill] ;  % Only first skill below level 10
+        Skills = []  % No skills if none available
+		)
     ).
 
 show_pokemon_logo :-
@@ -30,38 +31,6 @@ show_pokemon_logo :-
     write('                    -=- PROLOG EDITION -=-                         '), nl,
     nl.
 
-show_trainer_art :-
-    write('░▒▓████████▓▒░▒▓██████▓▒░░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░       ░▒▓██████▓▒░░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░'), nl,
-    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░    '), nl,
-    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░    '), nl,
-    write('░▒▓██████▓▒░░▒▓████████▓▒░▒▓███████▓▒░░▒▓██████▓▒░        ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░'), nl,
-    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░ '), nl,
-    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░  ░▒▓█▓▒░'), nl,
-    write('░▒▓█▓▒░     ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓████████▓▒░       ░▒▓██████▓▒░ ░▒▓██████▓▒░   ░▒▓█▓▒░ '), nl,
-    nl,
-    nl,
-    write('░▒▓███████▓▒░ ░▒▓██████▓▒░░▒▓███████▓▒░▒▓████████▓▒░▒▓█▓▒░▒▓███████▓▒░ ░▒▓██████▓▒░        ░▒▓███████▓▒░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░▒▓████████▓▒░ '), nl,
-    write('░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░      ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
-    write('░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░             ░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
-    write('░▒▓███████▓▒░░▒▓████████▓▒░▒▓███████▓▒░  ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒▒▓███▓▒░       ░▒▓██████▓▒░░▒▓████████▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
-    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░             ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
-    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░             ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░     '), nl,
-    write('░▒▓█▓▒░      ░▒▓█▓▒░░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░ ░▒▓█▓▒░   ░▒▓█▓▒░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░       ░▒▓███████▓▒░░▒▓█▓▒░░▒▓█▓▒░░▒▓██████▓▒░  ░▒▓█▓▒░     '), nl,
-    nl,
-    nl,
-    write('                                     -=- PROLOG EDITION -=-                         '), nl,
-    nl.
-   
-    
-  
-    
-    
-    
-    nl,
-    nl,
-    write('                                     -=- PROLOG EDITION -=-                         '), nl,
-    nl.
-
 init_pokemon_id_counter :-
     retractall(next_pokemon_id(_)),
     assertz(next_pokemon_id(1)).
@@ -74,12 +43,8 @@ get_next_pokemon_id(ID) :-
 
 % Inisialisasi permainan
 start_game :-
-clear_screen,
     show_pokemon_logo,
-    sleep(2),  % Pause to show logo
-    clear_screen,
-    show_trainer_art,
-    sleep(1),  % Pause to show trainer
+    sleep(1),  % Pause to show logo
     write('========================================================'), nl,
     write('                 PETUALANGAN DIMULAI!                    '), nl,
     write('========================================================'), nl,
@@ -123,7 +88,7 @@ clear_screen,
     assertz(game_state(explore, 20)),
     
     % Inisialisasi inventory dengan 20 Poké Ball
-    assertz(inventory(pokeball, 40)),
+    assertz(inventory(pokeball, 20)),
     
     % Generate peta
     initialize_map,
@@ -180,10 +145,10 @@ add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest
 % Menampilkan party
 show_party :-
     findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PtyPkmnRes),
-    length(PtyPkmnRes, SumPtyPkmn),
-    format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
+    length(PtyPkmnRes, PtyPkmnCount),
+    format('~w/4 slot party diisi.~n', [PtyPkmnCount]),
     forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
-           (format('- ID:~w ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
+           (format(' - [ID: ~w] ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
                    [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP]))).
             
 % Menampilkan list Pokémon dengan nomor
@@ -192,6 +157,7 @@ display_pokemon_list([P|Rest], N) :-
     write(N), write('. '),
     print_pokemon_info(P),
     N1 is N + 1,
+    nl,
     display_pokemon_list(Rest, N1).
 
 print_pokemon_info(pokemon(Species, Lv, HP, MaxHP, ATK, DEF, _)) :-

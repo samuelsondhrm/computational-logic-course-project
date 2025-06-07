@@ -27,3 +27,9 @@ base_exp_given(common, 10).
 base_exp_given(rare, 20).
 base_exp_given(epic, 30).
 base_exp_given(legendary, 40).
+
+% Rumus Catch Rate: CatchRate = BaseRate + random(0, 35)
+base_catch_rate(common, 40).
+base_catch_rate(rare, 30).
+base_catch_rate(epic, 25).
+base_catch_rate(legendary, 20).

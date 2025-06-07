@@ -132,29 +132,30 @@ process_choice(3, _, _, _, _, _) :-
     write('Kamu memilih kabur! Cupu banget masa kabur, tambah satu kesalahan MAS!~n').
 
 /* CATCH MECHANICS */
-catch_pokemon(Species, Rarity, Level, X, Y) :-
-    (   inventory(pokeball, Count), Count > 0
-    ->  calculate_catch_rate(Rarity, CatchRate),
-        (   CatchRate > 50
-        ->  format('Berhasil menangkap ~w!~n', [Species]),
-            add_to_inventory_caught(Species, Level),
-            update_pokeball_count,
-            assertz(interaction_completed(X, Y))  % Tandai untuk dihapus nanti
-        ;   format('Gagal menangkap ~w!~n', [Species]),
-            start_battle(Species, Level),
-            (   check_if_battle_over
-            ->  assertz(interaction_completed(X, Y))  % Tandai jika pertarungan selesai
-            ;   true
-            )
+catch_pokemon(Species, Rarity, Level) :-
+    (   inventory(pokeball, Count), Count > 0 ->
+        % Use a pokeball
+        NewCount is Count - 1,
+        retract(inventory(pokeball, Count)),
+        assertz(inventory(pokeball, NewCount)),
+        format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
+        
+        % Calculate catch rate using formula from rumus.pl
+        base_catch_rate(Rarity, BaseRate),
+        random(0, 36, RandomBonus),  % random(0, 36) gives 0-35
+        CatchRate is BaseRate + RandomBonus,
+        random(0, 100, Roll),
+        format('Catch Rate: ~w%~n', [CatchRate]),
+        
+        (   Roll < CatchRate ->
+            format('Berhasil menangkap ~w!~n', [Species]),
+            add_to_inventory_caught(Species, Level)
+        ;   format('Gagal menangkap ~w!~n', [Species])
         )
-    ;   write('Pokeball habis!~n'),
-        start_battle(Species, Level),
-        (   check_if_battle_over
-        ->  assertz(interaction_completed(X, Y))  % Tandai jika pertarungan selesai
-        ;   true
-        )
+    ;   write('Pokeball habis! Tidak bisa menangkap Pokemon!'), nl
     ).
-    
+
+
 calculate_catch_rate(Rarity, CatchRate) :-
     rarity_value(Rarity, Base),
     random(0, 35, Rand),
@@ -180,16 +181,17 @@ add_to_inventory_caught(Species, Level) :-
     DEF is BaseDEF + Level,
     get_next_pokemon_id(ID),
     get_skills_for_level(AllSkills, Level, Skills),
-    assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-    format('~w assigned ID: ~w~n', [Species, ID]).
-
-get_skills_for_level(AllSkills, Level, Skills) :-
-    (   Level >= 10 ->
-        Skills = AllSkills  
-    ;   AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill]  
-    ;   Skills = []  
-    ).
+	findall(Qty, inventory(_, Qty), InvRes),
+    sum_list(InvRes, ItemCount),
+    findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
+    length(InvPkmnRes, InvPkmnCount),
+	InvTotal is ItemCount + InvPkmnCount,
+	(InvTotal < 40 ->
+		assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+		format('~w assigned ID: ~w~n', [Species, ID]) ;
+		handle_full_inventory(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
+	).
+    
 
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
