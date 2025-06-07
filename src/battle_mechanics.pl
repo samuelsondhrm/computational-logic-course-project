@@ -83,10 +83,14 @@ use_skill_action(Species, Skill, Power) :-
 
 apply_chance_effect(none, _, _, _).
 apply_chance_effect(chance_effect(Chance, Effect), Target, Source, Skill) :-
-    random(0.0, 1.0, Roll),
-    (Roll < Chance ->
-        apply_effect(Effect, Target, Source, Skill)
-    ; true).
+    random(0, 100, Roll),     % Generate random number between 0-100
+    ChancePercent is Chance * 100,
+    (Roll < ChancePercent ->  % Compare with percentage chance
+        apply_effect(Effect, Target, Source, Skill),
+        format('Efek ~w berhasil diaktifkan!~n', [Skill])
+    ; 
+        format('Efek ~w gagal diaktifkan.~n', [Skill])
+    ).
 apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
     active_pokemon(player, PlayerID),
     pokemon_hp(PlayerID, CurrentHP),
@@ -98,16 +102,16 @@ apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
     assertz(sleeping(PlayerID, Turns)),
     format('~w pulih ~w HP dan tertidur selama ~w giliran!~n', [Source, HealAmount, Turns]).
 
+% Modified apply_effect predicates to be more descriptive
 apply_effect(dot(Damage, Turns), Target, _, Skill) :-
     assertz(dot_effect(Target, Damage, Turns, Skill)),
-    format('~w terkena efek damage berkelanjutan!~n', [Target]).
+    format('~w terkena damage over time ~w damage selama ~w turn!~n', [Target, Damage, Turns]).
 apply_effect(atk_down(Amount), Target, _, _) :-
     assertz(atk_down(Target, Amount)),
     format('~w kehilangan ~w ATK!~n', [Target, Amount]).
 apply_effect(paralyze, Target, _, _) :-
     assertz(paralyzed(Target)),
     format('~w terkena paralysis!~n', [Target]).
-
 % Add this to process effects at the start of each turn
 process_turn_effects(PokemonID) :-
     % Process DoT effects
