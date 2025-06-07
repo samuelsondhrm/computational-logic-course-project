@@ -157,6 +157,7 @@ display_pokemon_list([P|Rest], N) :-
     write(N), write('. '),
     print_pokemon_info(P),
     N1 is N + 1,
+    nl,
     display_pokemon_list(Rest, N1).
 
 print_pokemon_info(pokemon(Species, Lv, HP, MaxHP, ATK, DEF, _)) :-
