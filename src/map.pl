@@ -1,6 +1,3 @@
-:- include('shared.pl').
-:- include('pokemon.pl').
-
 /* FITUR TERSEDIA */
 % Inisialisasi Map                   {initialize_map.}       -- UTAMA
 % Melihat Map dengan Movement        {showMap.}              -- UTAMA
