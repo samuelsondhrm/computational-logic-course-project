@@ -1,5 +1,5 @@
 :- include('battle_mechanics.pl').
-:- include('bossFight.pl').
+
 
 /* FITUR TERSEDIA */
 % Menggerakkan Player ke kanan {moveRight.}

@@ -62,7 +62,6 @@ help(inventory) :-
     nl,
     write('=== MANAJEMEN ==='), nl,
     write('transfer_pokemon.        - Pindahkan Pokemon party <-> inventory'), nl,
-    write
     write('=== KAPASITAS ==='), nl,
     write('Party: Maksimal 4 Pokemon'), nl,
     write('Inventory: Maksimal 40 slot (items + Pokemon)'), nl,
