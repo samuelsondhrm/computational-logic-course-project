@@ -141,7 +141,8 @@ catch_pokemon(Species, Rarity, Level) :-
         random(0, 36, RandomBonus),
         CatchRate is BaseRate + RandomBonus,
         random(0, 100, Roll),
-        format('Catch Rate: ~w~n', [CatchRate]),  % PERBAIKI INI - tambah ~n
+        format('Catch Rate: ~w', [CatchRate]),
+		write('%'), nl,
         
         (   Roll < CatchRate ->
             write('Berhasil menangkap '), write(Species), write('!'), nl,  % PERBAIKI INI
