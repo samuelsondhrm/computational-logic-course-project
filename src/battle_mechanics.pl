@@ -48,7 +48,7 @@ choose_active_pokemon(ID) :- % Now takes ID instead of species name
         fail
     ; true ),
     ( \+ player_pokemon(ID) ->
-        write('Error: Pokemon dengan ID tersebut tidak ada di timmu!'), nl,
+        write('Error: Pokemon dengan ID tersebut tidak ada di tim kamu!'), nl,
         fail
     ; true ),
     ( \+ party_pokemon(ID, _, _, _, _, _, _, _, _) ->
@@ -484,7 +484,7 @@ try_capture_pokemon(Pokemon) :-
     findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PartyIDs),
     length(PartyIDs, PartySize),
     
-    (PartySize < 6 ->
+    (PartySize < 4 ->
         % Add to party
         assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
         assertz(player_pokemon(NextID)),
