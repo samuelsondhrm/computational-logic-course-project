@@ -15,12 +15,29 @@ move_player(Direction) :-
     ->  format('Gagal bergerak ke ~w!~n', [Direction]),
         write('Kamu berada di ujung map, silahkan bergerak ke arah yang berbeda!'), nl,
         fail
-    ;   retract(player_position(X, Y)),
+    ;   % Cek lokasi sebelumnya dan hapus simbol jika interaksi selesai
+        (   interaction_completed(X, Y)
+        ->  remove_cell(X, Y),
+            retract(interaction_completed(X, Y))
+        ;   true
+        ),
+        retract(player_position(X, Y)),
         assertz(player_position(NewX, NewY)),
         movement_left(Moves),
         NewMoves is Moves - 1,
         retract(movement_left(Moves)),
         assertz(movement_left(NewMoves))
+    ).
+
+/* REMOVE ICON AFTER MOVEMENT IF SUCCESS */
+remove_cell(X, Y) :-
+    (   cell(X, Y, _)
+    ->  retract(cell(X, Y, _))
+    ;   true
+    ),
+    (   hidden_pokemon(X, Y, _, _)
+    ->  retract(hidden_pokemon(X, Y, _, _))
+    ;   true
     ).
 
 /* NEW POSITION */
@@ -82,28 +99,38 @@ handle_grass(X, Y) :-
     (   hidden_pokemon(X, Y, Species, Level)
     ->  pokemon_data(Species, Rarity, _, _, _, _),
         format('Kamu menemukan ~w (Rarity: ~w, Level: ~d)!~n', [Species, Rarity, Level]),
-        battle_options(Species, Rarity, Level)
-    ;   write('Sepertinya tidak ada tanda-tanda kehidupan disini...'), nl
+        battle_options(Species, Rarity, Level, X, Y)
+    ;   write('Sepertinya tidak ada tanda-tanda kehidupan disini...'), nl,
+        assertz(interaction_completed(X, Y))  % Tandai semak kosong untuk dihapus nanti
     ).
 
 handle_common_pokemon(X, Y) :-
     hidden_pokemon(X, Y, Species, Level),
     pokemon_data(Species, common, _, _, _, _),
     format('Kamu menemukan Pokemon common (~w, Level: ~d)!~n', [Species, Level]),
-    battle_options(Species, common, Level).
+    battle_options(Species, common, Level, X, Y).
 
 /* BATTLE OPTIONS */
-battle_options(Species, Rarity, Level) :-
+battle_options(Species, Rarity, Level, X, Y) :-
     write('Pilih opsi:'), nl,
     write('1. Bertarung'), nl,
     write('2. Tangkap'), nl,
     write('3. Kabur (Noob)'), nl,
     read(Choice),
-    process_choice(Choice, Species, Rarity, Level).
+    process_choice(Choice, Species, Rarity, Level, X, Y).
 
-process_choice(1, Species, _, Level) :- start_battle(Species, Level).
-process_choice(2, Species, Rarity, Level) :- catch_pokemon(Species, Rarity, Level).
-process_choice(3, _, _, _) :- write('Kamu memilih kabur! Cupu banget masa kabur, tambah satu kesalahan MAS!~n').
+process_choice(1, Species, _, Level, X, Y) :-
+    start_battle(Species, Level),
+    (   check_if_battle_over
+    ->  assertz(interaction_completed(X, Y))  % Tandai untuk dihapus nanti
+    ;   true
+    ).
+
+process_choice(2, Species, Rarity, Level, X, Y) :-
+    catch_pokemon(Species, Rarity, Level, X, Y).
+
+process_choice(3, _, _, _, _, _) :-
+    write('Kamu memilih kabur! Cupu banget masa kabur, tambah satu kesalahan MAS!~n').
 
 /* CATCH MECHANICS */
 catch_pokemon(Species, Rarity, Level) :-
