@@ -4,20 +4,22 @@ show_divider :- format('------------------------------------------------~n', [])
 
 % BATTLE INITIALIZATION
 start_battle(Species, Level) :-
+    retractall(active_pokemon(_, _)),
+    retractall(pokemon_hp(_, _)),
+    end_battle, 
+    
     pokemon_data(Species, _, Type, [BaseHP, ATK, DEF], Skills, _),
-    MaxHP is BaseHP + (Level * 2),  % Hitung MaxHP
-    HP is MaxHP,  % Current HP = MaxHP di awal
-    retractall(in_battle(_)),
-    retractall(opponent_level(_)),
+    MaxHP is BaseHP + (Level * 2),
+    HP is MaxHP,
     assertz(in_battle(Species)),
     assertz(opponent_level(Level)),
     assertz(active_pokemon(opponent, Species)),
     assertz(pokemon_hp(Species, HP)),
-    assertz(pokemon_max_hp(Species, MaxHP)),  % Simpan MaxHP 
+    assertz(pokemon_max_hp(Species, MaxHP)),
     show_border,
     format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
-    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Format HP
+    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),
     
     write('Pilih Pokemon aktif dengan choose_active_pokemon(ID).'), nl,
     write('Daftar Pokemon di party:'), nl,
@@ -25,8 +27,8 @@ start_battle(Species, Level) :-
     nl,
     write('Masukkan ID Pokemon yang ingin digunakan: '),
     read(PokemonID),
-
     choose_active_pokemon(PokemonID).
+
 
 show_available_party_pokemon :-
     forall(
@@ -77,7 +79,7 @@ retry_pokemon_selection :-
     nl,
     write('Masukkan ID Pokemon yang ingin digunakan: '),
     read(NewID),
-    choose_active_pokemon_direct(NewID).
+    choose_active_pokemon(NewID).
 
 use_skill_action(Species, Skill, Power) :-
     skill_data(Skill, _, Power, Effect),
@@ -200,7 +202,7 @@ decrement_cooldowns :-
            )).
 
 battle_loop :-
-    (in_battle(_) ->  % Only continue if still in battle
+    (in_battle(_) ->  % Continue kalo lanjut battle
         print_battle_status,
         show_action_menu,
         read(Action),
@@ -537,7 +539,9 @@ check_if_battle_over :-
                 give_exp_to_party(OpponentPokemon),
                 nl,
                 offer_capture(OpponentPokemon),
-                write('========= Pertarungan Selesai! ========='), nl,
+                write('========= Pertarungan Selesai! ========='), nl,  
+                retractall(active_pokemon(_, _)),
+                retractall(pokemon_hp(_, _)),
                 end_battle,
                 !,
                 true
@@ -552,9 +556,8 @@ show_final_stats :-
     format('Total Pokemon di party: ~w~n', [PartyCount]).
 
 end_game :-
-    write('Permainan selesai!'), nl,
-    halt.
-
+    write('Permainan selesai!'), nl.
+    
 switch_active_pokemon(NewID, NewSpecies, NewHP) :-
     retractall(active_pokemon(player, _)),
     retractall(pokemon_hp(NewID, _)),
@@ -582,7 +585,7 @@ offer_capture(Pokemon) :-
     write('? (y/n): '),
     read(Choice),
     (   Choice = y ->
-        capture(Pokemon)
+        capture_with_full_hp(Pokemon)  % Capture dengan HP penuh
     ;   format('~w dibiarkan pergi.~n', [Pokemon])
     ).
 
@@ -594,6 +597,18 @@ capture(Pokemon) :-
         format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
         format('Berhasil menangkap ~w!~n', [Pokemon]),
         add_captured_pokemon(Pokemon)
+    ;   write('Tidak ada Pokeball! Tidak bisa menangkap Pokemon!'), nl
+    ).
+
+capture_with_full_hp(Pokemon) :-
+    (   inventory(pokeball, Count), Count > 0 ->
+        NewCount is Count - 1,
+        retract(inventory(pokeball, Count)),
+        assertz(inventory(pokeball, NewCount)),
+        format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
+        format('Berhasil menangkap ~w!~n', [Pokemon]),
+        add_captured_pokemon(Pokemon)  % Gunakan fungsi yang sudah ada
+
     ;   write('Tidak ada Pokeball! Tidak bisa menangkap Pokemon!'), nl
     ).
 
@@ -793,7 +808,22 @@ show_defeat_screen :-
     write('Semua Pokemon pingsan...'), nl,
     write('================================================'), nl.
     
+sync_hp_to_party :-
+    forall(
+        (active_pokemon(player, PlayerID), pokemon_hp(PlayerID, CurrentHP)),
+        update_party_hp(PlayerID, CurrentHP)
+    ).
+
+update_party_hp(PlayerID, CurrentHP) :-
+    (   party_pokemon(PlayerID, Species, Level, _, MaxHP, ATK, DEF, Skills, EXP)
+    ->  retract(party_pokemon(PlayerID, Species, Level, _, MaxHP, ATK, DEF, Skills, EXP)),
+        assertz(party_pokemon(PlayerID, Species, Level, CurrentHP, MaxHP, ATK, DEF, Skills, EXP))
+    ;   true  % Pokemon not in party (maybe in inventory)
+    ).
+
 end_battle :-
+    sync_hp_to_party,
+    
     retractall(in_battle(_)),
     retractall(active_pokemon(_, _)),
     retractall(pokemon_hp(_, _)),
@@ -805,4 +835,7 @@ end_battle :-
     retractall(paralyzed(_)),
     retractall(sleeping(_, _)),
     retractall(skill_cooldown(_, _)),
+    retractall(current_player_party(_)),     
+    retractall(current_active_pokemon(_)),   
+    retractall(current_opponent(_)),                
     !.
