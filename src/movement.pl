@@ -107,17 +107,29 @@ process_choice(3, _, _, _) :- write('Kamu memilih kabur! Cupu banget masa kabur,
 
 /* CATCH MECHANICS */
 catch_pokemon(Species, Rarity, Level) :-
-    (   inventory(pokeball, Count), Count > 0
-    ->  calculate_catch_rate(Rarity, CatchRate),
-        (   CatchRate > 50
-        ->  format('Berhasil menangkap ~w!~n', [Species]),
-            add_to_inventory_caught(Species, Level),
-            update_pokeball_count
-        ;   format('Gagal menangkap ~w! Pertarungan belum diimplementasikan.~n', [Species])
+    (   inventory(pokeball, Count), Count > 0 ->
+        % Use a pokeball
+        NewCount is Count - 1,
+        retract(inventory(pokeball, Count)),
+        assertz(inventory(pokeball, NewCount)),
+        format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
+        
+        % Calculate catch rate using formula from rumus.pl
+        base_catch_rate(Rarity, BaseRate),
+        random(0, 36, RandomBonus),  % random(0, 36) gives 0-35
+        CatchRate is BaseRate + RandomBonus,
+        random(0, 100, Roll),
+        format('Catch Rate: ~w%~n', [CatchRate]),
+        
+        (   Roll < CatchRate ->
+            format('Berhasil menangkap ~w!~n', [Species]),
+            add_to_inventory_caught(Species, Level)
+        ;   format('Gagal menangkap ~w!~n', [Species])
         )
-    ;   write('Pokeball habis! Pertarungan belum diimplementasikan.~n')
+    ;   write('Pokeball habis! Tidak bisa menangkap Pokemon!'), nl
     ).
-    
+
+
 calculate_catch_rate(Rarity, CatchRate) :-
     rarity_value(Rarity, Base),
     random(0, 35, Rand),
