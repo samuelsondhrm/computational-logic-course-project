@@ -334,3 +334,46 @@ handle_full_inventory_direct(Item, Qty) :-
 		format('~w ~w tidak dapat dimasukkan ke dalam inventory!~n', [Qty, Item]), nl,
 		handle_full_inventory_direct(Item, Qty)
 	).
+	
+add_caught_pokemon(Species, Level) :-
+    pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
+    MaxHP is BaseHP + (Level * 2),
+    ATK is BaseATK + Level,
+    DEF is BaseDEF + Level,
+    get_next_pokemon_id(ID),
+    get_skills_for_level(AllSkills, Level, Skills),
+    
+    % Check space
+    calculate_inventory_usage(ItemCount, PokemonCount),
+    TotalUsed is ItemCount + PokemonCount,
+    
+    (   TotalUsed < 40 ->
+        assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+        write(Species), write(' assigned ID: '), write(ID), 
+        write(' dan ditambahkan ke inventory!'), nl  % PERBAIKI INI
+    ;   ask_to_make_space(Species, Level)
+    ).
+
+ask_to_make_space(Species, Level) :-
+    write('Inventory penuh! Buang sesuatu? [y/n]: '),
+    read(Choice),
+    (   Choice = y ->
+        show_inventory,
+        write('Tulis nama item atau ID Pokemon yang mau dibuang: '),
+        read(Input),
+        simple_remove(Input),
+        add_caught_pokemon(Species, Level)
+    ;   write(Species), write(' dibiarkan pergi karena inventory penuh.'), nl  % PERBAIKI INI
+    ).
+
+remove_item(Input) :-
+    % Try item first
+    (   inventory(Input, Qty) ->
+        retract(inventory(Input, Qty)),
+        write(Input), write(' dibuang.'), nl  
+    % Try Pokemon
+    ;   inventory_pokemon(Input, PokemonSpecies, _, _, _, _, _, _, _) ->
+        retract(inventory_pokemon(Input, PokemonSpecies, _, _, _, _, _, _, _)),
+        write(PokemonSpecies), write(' (ID:'), write(Input), write(') dilepas.'), nl  % PERBAIKI INI
+    ;   write('Tidak ditemukan.'), nl
+    ).

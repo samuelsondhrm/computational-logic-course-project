@@ -31,6 +31,8 @@
 :- dynamic(current_active_pokemon/1).
 :- dynamic(current_opponent/1).
 :- dynamic(sleeping/2).
+:- dynamic(skill_cooldown/2).
+:- dynamic(game_result/1).
 :- dynamic(dot_effect/4).      % dot_effect(PokemonID, DamagePerTurn, TurnsLeft, EffectSource)
 :- dynamic(atk_down/2).        % atk_down(PokemonID, Amount)
 :- dynamic(paralyzed/1).       % paralyzed(PokemonID)

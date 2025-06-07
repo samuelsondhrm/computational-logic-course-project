@@ -19,7 +19,7 @@ show_pokemon_logo :-
     write('       \\    \\ `.__,\'|  |`-._    `|      |__| \\/ |  `.__,\'|  | |   |'), nl,
     write('        \\_.-\'       |__|    `-._|              \'-.|     \'-. | |   |'), nl,
     write('                                `\'                            \'-._|'), nl,
-    write('                    -=- PROLOG EDITION -=-                         '), nl,
+    write('                    -=- FakeOutPartingShot EDITION -=-                 '), nl,
     nl.
 
 % Inisialisasi permainan
