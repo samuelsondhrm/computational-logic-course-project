@@ -2,8 +2,10 @@
 :- include('rumus.pl').
 :- include('map.pl').
 :- include('movement.pl').
-:- include('game_state.pl').
 :- include('inventory.pl').
+
+:- dynamic(game_state/2).
+:- dynamic(battle_state/3).
 
 % Buatkan skill untuk pokemon berdasarkan skill
 get_skills_for_level(AllSkills, Level, Skills) :-
