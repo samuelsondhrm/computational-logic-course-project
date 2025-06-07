@@ -541,7 +541,6 @@ move_pokemon_to_party(NewID) :-
     format('~w dipindahkan ke party dan dikirim ke arena!~n', [NewSpecies]),
     battle_loop.
 
-% Add these new predicates to battle_mechanics.pl
 offer_capture(Pokemon) :-
     write('Apakah kamu ingin menangkap '), 
     write(Pokemon), 
@@ -602,13 +601,13 @@ try_capture_pokemon_after_battle(Pokemon) :-
         write('!'), 
         nl
     ).
+
 calculate_capture_success(Rarity, Level, SuccessRate) :-
     base_catch_rate(Rarity, BaseRate),
     random(0, 36, RandomBonus),  % random(0, 36) gives 0-35
     SuccessRate is BaseRate + RandomBonus.
 
 give_exp_to_party(OpponentPokemon) :-
-    % Get opponent data
     pokemon_data(OpponentPokemon, OpponentRarity, _, _, _, _),
     opponent_level(OpponentLevel),
     
@@ -618,7 +617,6 @@ give_exp_to_party(OpponentPokemon) :-
     
     format('~nSemua Pokemon di party mendapat ~w EXP!~n', [EXPGained]),
     
-    % Give EXP to all party Pokemon
     forall(
         party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP),
         give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP, EXPGained)

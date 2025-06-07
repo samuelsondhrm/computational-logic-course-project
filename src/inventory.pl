@@ -153,18 +153,53 @@ show_inventory_grid(MaxCol, Y, 2, T, MaxLen, MaxRow, MaxCol) :-
     show_inventory_grid(Y, 3, T, MaxLen, MaxRow, MaxCol).
 
 move_to_party(ID) :-
-    inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-    retract(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-    assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-    assertz(player_pokemon(ID)),
-    format('~w (ID:~w) moved to party!~n', [Species, ID]).
+    % Cek jika pokemon ada
+    (   inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+    ->  % Check kapasitas party
+        findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
+        length(PartyIDs, PartySize),
+        (   PartySize < 4
+        ->  % Pindah to party
+            retract(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+            assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+            assertz(player_pokemon(ID)),
+            format('~w (ID:~w) moved to party!~n', [Species, ID])
+        ;   % Party full
+            write('Party sudah penuh! (maksimal 4 Pokemon)'), nl,
+            fail
+        )
+    ;   % Pokemon not found 
+        format('Pokemon dengan ID ~w tidak ditemukan di inventory!~n', [ID]),
+        fail
+    ).
 
 move_to_inventory(ID) :-
-    party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-    retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-    retract(player_pokemon(ID)),
-    assertz(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
-    format('~w (ID:~w) moved to inventory!~n', [Species, ID]).
+    (   party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
+    ->  % Cek kapasitas inventory
+        calculate_inventory_usage(ItemCount, PokemonCount),
+        TotalUsed is ItemCount + PokemonCount,
+        (   TotalUsed < 40
+        ->  % Pindahin inventory
+            retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+            retract(player_pokemon(ID)),
+            assertz(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+            format('~w (ID:~w) moved to inventory!~n', [Species, ID])
+        ;   % Inventory full
+            write('Inventory sudah penuh! (maksimal 40 slot total)'), nl,
+            fail
+        )
+    ;   % Pokemon not found 
+        format('Pokemon dengan ID ~w tidak ditemukan di party!~n', [ID]),
+        fail
+    ).
+
+calculate_inventory_usage(ItemCount, PokemonCount) :-
+    % Count items
+    findall(Qty, inventory(_, Qty), ItemQtys),
+    sum_list(ItemQtys, ItemCount),
+    % Count Pokemon
+    findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), PokemonIDs),
+    length(PokemonIDs, PokemonCount).
 
 get_pokemon_info(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
     (   party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
