@@ -10,3 +10,4 @@ showAll :-
     show_party,
     show_inventory.
 setParty(IdParty, IdInventory) :- set_party(IdParty, IdInventory).
+transferPokemon :- transfer_pokemon.

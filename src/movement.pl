@@ -125,7 +125,7 @@ process_choice(2, Species, Rarity, Level, X, Y) :-
     assertz(interaction_completed(X, Y)). 
 
 process_choice(3, _, _, _, X, Y) :-
-    write('Kamu memilih kabur! Cupu banget masa kabur!'), nl,
+    write('Kamu memilih kabur! Cupu banget masa kabur! Tambah satu kesalahan MAS!'), nl,
     assertz(interaction_completed(X, Y)). 
 
 catch_pokemon(Species, Rarity, Level) :- 
