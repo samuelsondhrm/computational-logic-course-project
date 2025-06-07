@@ -145,10 +145,10 @@ add_starters_to_party([pokemon(Species, Level, HP, MaxHP, ATK, DEF, Skills)|Rest
 % Menampilkan party
 show_party :-
     findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PtyPkmnRes),
-    length(PtyPkmnRes, SumPtyPkmn),
-    format('~w/4 slot party diisi.~n', [SumPtyPkmn]),
+    length(PtyPkmnRes, PtyPkmnCount),
+    format('~w/4 slot party diisi.~n', [PtyPkmnCount]),
     forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
-           (format('- ID:~w ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
+           (format('- [ID: ~w] ~w (Lv ~w) [HP: ~w/~w | ATK: ~w | DEF: ~w | EXP: ~w]~n', 
                    [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP]))).
             
 % Menampilkan list Pokémon dengan nomor

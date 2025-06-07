@@ -12,10 +12,10 @@ add_to_inventory(Pokemon, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
 show_inventory_pokemon :-
     (inventory_pokemon(_, _, _, _, _, _, _, _, _) ->
     findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), InvPkmnRes),
-    length(InvPkmnRes, SumInvPkmn),
-    format('~w/40 slot diisi pokemon~n', [SumInvPkmn]),
+    length(InvPkmnRes, InvPkmnCount),
+    format('~w/40 slot diisi pokemon~n', [InvPkmnCount]),
     (   inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-        format(' - ID:~w ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | EXP: ~d | Skills: ~w]~n',
+        format(' - [ID: ~w] ~w (Lv ~d) [HP: ~d/~d | ATK: ~d | DEF: ~d | EXP: ~d | Skills: ~w]~n',
                [ID, Species, Level, HP, MaxHP, ATK, DEF, EXP, Skills]),
         fail
     ;   true
@@ -26,8 +26,8 @@ show_inventory_pokemon :-
 show_items :-
     (inventory(_, _) ->
         findall(Qty, inventory(_, Qty), InvRes),
-        sum_list(InvRes, SumItem),
-        format('~w/40 slot diisi oleh item~n', [SumItem]),
+        sum_list(InvRes, ItemCount),
+        format('~w/40 slot diisi oleh item~n', [ItemCount]),
         forall(inventory(Item, Qty), format('- ~w: ~w~n', [Item, Qty])) ;
         write('Tidak ada item dalam inventory Anda'), nl).
 
@@ -35,12 +35,11 @@ show_items :-
 show_inventory :- 
     X is 40,
     findall(Qty, inventory(_, Qty), InvRes),
-    sum_list(InvRes, SumItem),
-    X1 is X - SumItem,
+    sum_list(InvRes, ItemCount),
     findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), InvPkmnRes),
-    length(InvPkmnRes, SumInvPkmn),
-    X2 is X1 - SumInvPkmn,
-    format('~w/40 slot inventory bebas.~n', [X2]),
+    length(InvPkmnRes, InvPkmnCount),
+    X1 is X - InvPkmnCount - ItemCount,
+    format('~w/40 slot inventory bebas.~n', [X1]),
     write('=== Inventory ==='), nl,
     write('Items: '), nl,
     show_items,
@@ -88,63 +87,70 @@ show_inventory_grid :-
     length(TotalRes, TotalCount),
     format('~w/40 slot inventory diisi.~n', [TotalCount]),
     max_list_atlen(TotalRes, MaxLen),
-    show_inventory_grid(0, 0, TotalRes, MaxLen).
-	
-show_inventory_grid(5, 1, _, _) :- !.
-show_inventory_grid(0, 0, TotalRes, MaxLen) :-
+	(MaxLen > 12 ->
+		MaxCol is 5,
+		MaxRow is 8 ;
+		MaxCol is 8,
+		MaxRow is 5
+	),
+    show_inventory_grid(0, 0, TotalRes, MaxLen, MaxRow, MaxCol).
+show_inventory_grid(0, 0, TotalRes, MaxLen, MaxRow, MaxCol) :-
     write('+'),
     Len is MaxLen + 2,
-    forall(between(1,8,_), (
+    forall(between(1,MaxCol,_), (
         forall(between(1,Len,_), write('-')),
         write('+')
     )), nl,
-    show_inventory_grid(0, 1, TotalRes, MaxLen).
-show_inventory_grid(Y, 1, TotalRes, MaxLen) :-
+    show_inventory_grid(0, 1, TotalRes, MaxLen, MaxRow, MaxCol).
+show_inventory_grid(Y, 1, TotalRes, MaxLen, MaxRow, MaxCol) :-
+	Y < MaxRow,
     write('|'),
     Len is MaxLen + 2,
-    forall(between(1,8,_), (
+    forall(between(1,MaxCol,_), (
         forall(between(1,Len,_), write(' ')),
         write('|')
     )), nl,
-    show_inventory_grid(0, Y, 2, TotalRes, MaxLen).
-show_inventory_grid(Y, 3, TotalRes, MaxLen) :-
+    show_inventory_grid(0, Y, 2, TotalRes, MaxLen, MaxRow, MaxCol).
+show_inventory_grid(Y, 3, TotalRes, MaxLen, MaxRow, MaxCol) :-
     write('|'),
     Len is MaxLen + 2,
-    forall(between(1,8,_), (
+    forall(between(1,MaxCol,_), (
         forall(between(1,Len,_), write(' ')),
         write('|')
     )), nl,
     write('+'),
-    forall(between(1,8,_), (
+    forall(between(1,MaxCol,_), (
         forall(between(1,Len,_), write('-')),
         write('+')
     )), nl,
     Y1 is Y + 1,
-    show_inventory_grid(Y1, 1, TotalRes, MaxLen).
-show_inventory_grid(X, Y, 2, [H|T], MaxLen) :-
-    X < 8,
+    show_inventory_grid(Y1, 1, TotalRes, MaxLen, MaxRow, MaxCol).
+show_inventory_grid(X, Y, 2, [H|T], MaxLen, MaxRow, MaxCol) :-
+    X < MaxCol,
     (X =:= 0 ->
         write('| ') ;
-        write(' ')),
+        write(' ')
+	),
     format('~w', [H]),
     atom_length(H, StrLen),
     Rem is MaxLen - StrLen,
     forall(between(1,Rem,_), write(' ')),
     write(' |'),
     X1 is X + 1,
-    show_inventory_grid(X1, Y, 2, T, MaxLen).
-show_inventory_grid(X, Y, 2, [], MaxLen) :-
-    X < 8,
+    show_inventory_grid(X1, Y, 2, T, MaxLen, MaxRow, MaxCol).
+show_inventory_grid(X, Y, 2, [], MaxLen, MaxRow, MaxCol) :-
+    X < MaxCol,
     (X =:= 0 ->
         write('| ') ;
-        write(' ')),
+        write(' ')
+	),
     forall(between(1,MaxLen,_), write(' ')),
     write(' |'),
     X1 is X + 1,
-    show_inventory_grid(X1, Y, 2, [], MaxLen).
-show_inventory_grid(8, Y, 2, T, MaxLen) :-
+    show_inventory_grid(X1, Y, 2, [], MaxLen, MaxRow, MaxCol).
+show_inventory_grid(MaxCol, Y, 2, T, MaxLen, MaxRow, MaxCol) :-
     nl,
-    show_inventory_grid(Y, 3, T, MaxLen).
+    show_inventory_grid(Y, 3, T, MaxLen, MaxRow, MaxCol).
 
 move_to_party(ID) :-
     inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
@@ -164,3 +170,31 @@ get_pokemon_info(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP) :-
     (   party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
     ;   inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)
     ).
+
+transfer_pokemon :-
+	write('===== Party ====='), nl,
+	show_party,
+	write('=== Inventory ==='), nl,
+	show_inventory_pokemon,
+	findall(Qty, inventory(_, Qty), InvRes),
+    sum_list(InvRes, ItemCount),
+    findall(ID, inventory_pokemon(ID, _, _, _, _, _, _, _, _), InvPkmnRes),
+    length(InvPkmnRes, InvPkmnCount),
+	InvTotal is ItemCount + InvPkmnCount,
+	findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PtyPkmnRes),
+    length(PtyPkmnRes, PtyPkmnCount),
+	write('Pilih ID pokemon yang akan ditransfer: '),
+	read(TargetID),
+	(party_pokemon(TargetID, _, _, _, _, _, _, _, _) ->
+		(InvTotal < 40 ->
+			move_to_inventory(TargetID) ;
+			write('Inventory sudah penuh!'), nl
+		) ;
+		(inventory_pokemon(TargetID, _, _, _, _, _, _, _, _) ->
+			(PtyPkmnCount < 4 ->
+				move_to_party(TargetID) ;
+				write('Party sudah penuh!'), nl
+			) ;
+			format('Pokemon dengan ID ~w tidak ditemukan!~n', [TargetID])
+		)
+	).
