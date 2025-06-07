@@ -18,7 +18,7 @@ show_divider :- format('------------------------------------------------~n', [])
 
 % BATTLE INITIALIZATION
 start_battle(Species, Level) :-
-    clear_screen,
+
     pokemon_data(Species, _, Type, [BaseHP, ATK, DEF], Skills, _),
     MaxHP is BaseHP + (Level * 2),  % Calculate MaxHP properly
     HP is MaxHP,  % Current HP should equal MaxHP at start
