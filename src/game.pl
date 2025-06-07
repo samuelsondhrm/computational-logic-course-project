@@ -181,3 +181,4 @@ create_starter_pokemon([pokemon(S1,_,_,_,_,_,_), pokemon(S2,_,_,_,_,_,_)],
     HP2 is MaxHP2,
     ATK2 is BATK2 + 5,
     DEF2 is BDEF2 + 5.
+

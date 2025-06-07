@@ -68,6 +68,27 @@ process_move(Direction) :-
     ).
     
 /* HEAL MECHANICS */
+pokecenter :-
+    movement_left(Moves),
+    (   Moves =< 0
+    ->  write('Movement habis! Tidak bisa menggunakan Pokecenter!'), nl,
+        write('Boss Fight dimulai!'), nl,
+        boss_fight
+    ;   % Heal semua Pokemon di party ke MaxHP
+        heal_all_party_pokemon,
+        
+        % Kurangi movement sebanyak 1
+        NewMoves is Moves - 1,
+        retract(movement_left(Moves)),
+        assertz(movement_left(NewMoves)),
+        nl,
+        % Show results
+        write('=== POKECENTER ==='), nl,
+        write('Semua Pokemon di party telah disembuhkan ke MaxHP!'), nl,
+        format('Movement tersisa: ~w~n', [NewMoves]),
+        write('=================='), nl
+    ).
+
 heal_pokemon :-
     % Party Pokemon
     forall(
@@ -88,6 +109,16 @@ heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, Locati
     ;   Location = inventory ->
         retract(inventory_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
         assertz(inventory_pokemon(ID, Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
+    ).
+
+heal_all_party_pokemon :-
+    forall(
+        party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+        (   retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+            assertz(party_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, EXP)),
+            format('~w (ID:~w) disembuhkan dari ~w/~w ke ~w/~w HP!~n', 
+                   [Species, ID, HP, MaxHP, MaxHP, MaxHP])
+        )
     ).
 
 /* GRASS INTERACTION */
