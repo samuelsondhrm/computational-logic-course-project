@@ -1,3 +1,4 @@
-:- include('pokemon.pl').
-:- include('rumus.pl').
-:- include('battle_mechanics.pl').
+:- include('game.pl').
+:- include('core.pl').
+
+startGame :- start_game.

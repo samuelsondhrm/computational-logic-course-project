@@ -1,4 +1,3 @@
-:- include('shared.pl').
 :- include('battle_mechanics.pl').
 
 /* FITUR TERSEDIA */

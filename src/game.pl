@@ -1,5 +1,3 @@
-:- include('shared.pl').
-:- include('rumus.pl').
 :- include('map.pl').
 :- include('movement.pl').
 :- include('inventory.pl').
@@ -7,15 +5,6 @@
 :- dynamic(game_state/2).
 :- dynamic(battle_state/3).
 
-% Buatkan skill untuk pokemon berdasarkan skill
-get_skills_for_level(AllSkills, Level, Skills) :-
-    (   Level >= 10 ->
-        Skills = AllSkills ;  % Give all skills at level 10+
-        (AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill] ;  % Only first skill below level 10
-        Skills = []  % No skills if none available
-		)
-    ).
 
 show_pokemon_logo :-
     write('                                  ,\'\\                               '), nl,
@@ -32,16 +21,6 @@ show_pokemon_logo :-
     write('                                `\'                            \'-._|'), nl,
     write('                    -=- PROLOG EDITION -=-                         '), nl,
     nl.
-
-init_pokemon_id_counter :-
-    retractall(next_pokemon_id(_)),
-    assertz(next_pokemon_id(1)).
-
-get_next_pokemon_id(ID) :-
-    next_pokemon_id(ID),
-    NextID is ID + 1,
-    retract(next_pokemon_id(ID)),
-    assertz(next_pokemon_id(NextID)).
 
 % Inisialisasi permainan
 start_game :-

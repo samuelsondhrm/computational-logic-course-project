@@ -1,17 +1,3 @@
-:- dynamic(in_battle/1).
-:- dynamic(active_pokemon/2).
-:- dynamic(pokemon_hp/2). 
-:- dynamic(defending/1).
-:- dynamic(player_pokemon/1).
-:- dynamic(current_player_party/1).
-:- dynamic(current_active_pokemon/1).
-:- dynamic(current_opponent/1).
-:- dynamic(dot_effect/4).      % dot_effect(PokemonID, DamagePerTurn, TurnsLeft, EffectSource)
-:- dynamic(atk_down/2).        % atk_down(PokemonID, Amount)
-:- dynamic(paralyzed/1).       % paralyzed(PokemonID)
-:- dynamic(sleeping/2).        % sleeping(PokemonID, TurnsLeft)
-
-
 % HELPER FUNCTIONS
 show_border :- format('================================================~n', []).
 show_divider :- format('------------------------------------------------~n', []).
@@ -19,19 +5,19 @@ show_divider :- format('------------------------------------------------~n', [])
 % BATTLE INITIALIZATION
 start_battle(Species, Level) :-
     pokemon_data(Species, _, Type, [BaseHP, ATK, DEF], Skills, _),
-    MaxHP is BaseHP + (Level * 2),  % Calculate MaxHP properly
-    HP is MaxHP,  % Current HP should equal MaxHP at start
+    MaxHP is BaseHP + (Level * 2),  % Hitung MaxHP
+    HP is MaxHP,  % Current HP = MaxHP di awal
     retractall(in_battle(_)),
     retractall(opponent_level(_)),
     assertz(in_battle(Species)),
     assertz(opponent_level(Level)),
     assertz(active_pokemon(opponent, Species)),
     assertz(pokemon_hp(Species, HP)),
-    assertz(pokemon_max_hp(Species, MaxHP)),  % Store MaxHP separately
+    assertz(pokemon_max_hp(Species, MaxHP)),  % Simpan MaxHP 
     show_border,
     format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
-    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Show proper HP atau MaxHP format
+    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Format HP
     
     write('Pilih Pokemon aktif dengan choose_active_pokemon(ID).'), nl,
     write('Daftar Pokemon di party:'), nl,
@@ -75,7 +61,7 @@ choose_active_pokemon(ID) :-
     ),
     
     retractall(active_pokemon(player, _)),
-    retractall(pokemon_hp(ID, _)), % Clear any existing HP data for this ID
+    retractall(pokemon_hp(ID, _)), % Clear data
     retractall(current_player_party(_)),
     retractall(current_active_pokemon(_)),
     assertz(active_pokemon(player, ID)), % Store ID 
@@ -96,10 +82,10 @@ retry_pokemon_selection :-
 use_skill_action(Species, Skill, Power) :-
     skill_data(Skill, _, Power, Effect),
     (Effect = [heal(_), sleep(_)] ->
-        % Handle healing effect
+        % Healing effect
         active_pokemon(opponent, OpponentP),
         apply_chance_effect(Effect, OpponentP, Species, Skill)
-    ;   % Handle damage and other effects
+    ;   % Efek damage dll.
         active_pokemon(opponent, OpponentP),
         update_opponent_hp(OpponentP, Power),
         format('~w menggunakan ~w!~n', [Species, Skill]),
@@ -109,9 +95,9 @@ use_skill_action(Species, Skill, Power) :-
 
 apply_chance_effect(none, _, _, _).
 apply_chance_effect(chance_effect(Chance, Effect), Target, Source, Skill) :-
-    random(0, 100, Roll),     % Generate random number between 0-100
+    random(0, 100, Roll),     % RNG 0 sampai 100
     ChancePercent is Chance * 100,
-    (Roll < ChancePercent ->  % Compare with percentage chance
+    (Roll < ChancePercent ->  % Compare sama % chance
         apply_effect(Effect, Target, Source, Skill),
         format('Efek ~w berhasil diaktifkan!~n', [Skill])
     ; 
@@ -128,7 +114,6 @@ apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
     assertz(sleeping(PlayerID, Turns)),
     format('~w pulih ~w HP dan tertidur selama ~w giliran!~n', [Source, HealAmount, Turns]).
 
-% Modified apply_effect predicates to be more descriptive
 apply_effect(dot(Damage, Turns), Target, _, Skill) :-
     assertz(dot_effect(Target, Damage, Turns, Skill)),
     format('~w terkena damage over time ~w damage selama ~w turn!~n', [Target, Damage, Turns]).
@@ -138,13 +123,12 @@ apply_effect(atk_down(Amount), Target, _, _) :-
 apply_effect(paralyze, Target, _, _) :-
     assertz(paralyzed(Target)),
     format('~w terkena paralysis!~n', [Target]).
-% Add this to process effects at the start of each turn
 process_turn_effects(PokemonID) :-
-    % Process DoT effects
+    % Efek DoT
     forall(dot_effect(PokemonID, Damage, TurnsLeft, Skill),
            update_dot_effect(PokemonID, Damage, TurnsLeft, Skill)),
     
-    % Process paralysis
+    % Paralysis
     (paralyzed(PokemonID) ->
         random(0.0, 1.0, ParaRoll),
         (ParaRoll < 0.5 ->  % 50% chance to skip turn if paralyzed
@@ -153,7 +137,7 @@ process_turn_effects(PokemonID) :-
         ; true)
     ; true),
     
-    % Process sleep
+    % Sleep
     (sleeping(PokemonID, TurnsLeft) ->
         NewTurns is TurnsLeft - 1,
         (NewTurns =< 0 ->
@@ -174,10 +158,10 @@ print_battle_status :-
     pokemon_hp(PlayerID, PHP),
     pokemon_hp(OpponentP, OHP),
 
-    % Get player Pokemon data using ID
+    % Get player Pokemon data dari ID
     party_pokemon(PlayerID, PlayerSpecies, PlayerLevel, _, PMaxHP, _, _, _, _),
     
-    % Get opponent Pokemon MaxHP using stored data
+    % Get opponent Pokemon MaxHP dari data yg disimpan
     (   pokemon_max_hp(OpponentP, OMaxHP)  
     ->  true
     ;   pokemon_data(OpponentP, _, _, [BaseOHP|_], _, _),
@@ -668,9 +652,9 @@ give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP,
         NewCurrentHP is HP + HPIncrease,
         
         % Check if Pokemon learns new skills at level 10
-        length(Skills, OldSkillCount),  % Fixed: Use length/2 instead of length/1
+        length(Skills, OldSkillCount), 
         get_skills_for_level(AllSkills, NextLevel, NewSkills),
-        length(NewSkills, NewSkillCount),  % Fixed: Use length/2 instead of length/1
+        length(NewSkills, NewSkillCount), 
         
         % Update Pokemon data
         retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
@@ -678,10 +662,11 @@ give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP,
         
         format('~w (ID:~w) NAIK LEVEL! Lv~w -> Lv~w~n', [Species, ID, Level, NextLevel]),
         format('Stats baru: HP ~w/~w | ATK ~w | DEF ~w~n', [NewCurrentHP, NewMaxHP, NewATK, NewDEF]),
+        nl,
         
         % Check if learned new skill at level 10
         (   NextLevel =:= 10, NewSkillCount > OldSkillCount ->
-            length(AllSkills, TotalSkills),  % Fixed: Use length/2 instead of length/1
+            length(AllSkills, TotalSkills), 
             (   TotalSkills >= 2 ->
                 nth1(2, AllSkills, SecondSkill),
                 format('~w (ID:~w) mempelajari skill baru: ~w!~n', [Species, ID, SecondSkill])
