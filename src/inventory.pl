@@ -21,7 +21,8 @@ show_inventory_pokemon :-
     ;   true
     ) ;
     write('Tidak ada Pokemon dalam inventory Anda.'), nl).
-	
+
+% Rule untuk menampilkan semua item dalam inventory
 show_items :-
     (inventory(_, _) ->
         findall(Qty, inventory(_, Qty), InvRes),

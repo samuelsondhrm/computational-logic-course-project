@@ -146,14 +146,6 @@ add_to_inventory_caught(Species, Level) :-
     assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
     format('~w assigned ID: ~w~n', [Species, ID]).
 
-get_skills_for_level(AllSkills, Level, Skills) :-
-    (   Level >= 10 ->
-        Skills = AllSkills  
-    ;   AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill]  
-    ;   Skills = []  
-    ).
-
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
 moveLeft :- process_move(left).

@@ -15,8 +15,6 @@
 % HELPER FUNCTIONS
 show_border :- format('================================================~n', []).
 show_divider :- format('------------------------------------------------~n', []).
-clear_screen :- 
-    format('~n~n', []).
 
 % BATTLE INITIALIZATION
 start_battle(Species, Level) :-
@@ -34,7 +32,7 @@ start_battle(Species, Level) :-
     show_border,
     format('           WILD ~w (Level ~d) MUNCUL!           ~n', [Species, Level]),
     show_border,
-    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Show proper HP/MaxHP format
+    format('HP: ~w/~w | Level: ~w~n~n', [HP, MaxHP, Level]),  % Show proper HP atau MaxHP format
     write('Pilih Pokemon aktif dengan choose_active_pokemon(ID).'), nl,
     write('Daftar Pokemon di party:'), nl,
     show_available_party_pokemon.
@@ -68,13 +66,20 @@ choose_active_pokemon(ID) :- % Now takes ID instead of species name
     assertz(current_active_pokemon(1)),
     format('~w (ID:~w) dikirim ke arena!~n', [Species, ID]),
     battle_loop.
+
 use_skill_action(Species, Skill, Power) :-
-    active_pokemon(opponent, OpponentP),
     skill_data(Skill, _, Power, Effect),
-    update_opponent_hp(OpponentP, Power),
-    format('~w menggunakan ~w!~n', [Species, Skill]),
-    format('Damage: ~w~n', [Power]),
-    apply_chance_effect(Effect, OpponentP, Species, Skill).
+    (Effect = [heal(_), sleep(_)] ->
+        % Handle healing effect
+        active_pokemon(opponent, OpponentP),
+        apply_chance_effect(Effect, OpponentP, Species, Skill)
+    ;   % Handle damage and other effects
+        active_pokemon(opponent, OpponentP),
+        update_opponent_hp(OpponentP, Power),
+        format('~w menggunakan ~w!~n', [Species, Skill]),
+        format('Damage: ~w~n', [Power]),
+        apply_chance_effect(Effect, OpponentP, Species, Skill)
+    ).
 
 apply_chance_effect(none, _, _, _).
 apply_chance_effect(chance_effect(Chance, Effect), Target, Source, Skill) :-
@@ -291,20 +296,6 @@ show_skills([Skill1, Skill2, Skill3, Skill4]) :-
     format('2. ~w~n', [Skill2]),
     format('3. ~w~n', [Skill3]),
     format('4. ~w~n', [Skill4]).
-
-use_skill_action(Species, Skill, Power) :-
-    skill_data(Skill, _, Power, Effect),
-    (Effect = [heal(_), sleep(_)] ->
-        % Handle healing effect
-        active_pokemon(opponent, OpponentP),
-        apply_chance_effect(Effect, OpponentP, Species, Skill)
-    ;   % Handle damage and other effects
-        active_pokemon(opponent, OpponentP),
-        update_opponent_hp(OpponentP, Power),
-        format('~w menggunakan ~w!~n', [Species, Skill]),
-        format('Damage: ~w~n', [Power]),
-        apply_chance_effect(Effect, OpponentP, Species, Skill)
-    ).
 
 % ENEMY AI
 enemy_turn :-
@@ -579,14 +570,6 @@ give_exp_to_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP,
     ;   % No level up, just update EXP
         retract(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, CurrentEXP)),
         assertz(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, NewEXP))
-    ).
-
-get_skills_for_level(AllSkills, Level, Skills) :-
-    (   Level >= 10 ->
-        Skills = AllSkills  % Give all skills at level 10+
-    ;   AllSkills = [FirstSkill|_] ->
-        Skills = [FirstSkill]  % Only first skill below level 10
-    ;   Skills = []  % No skills if none available
     ).
 
 show_battle_result(win, Pokemon) :-
