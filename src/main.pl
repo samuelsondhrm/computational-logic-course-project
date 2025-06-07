@@ -1,6 +1,6 @@
 :- include('game.pl').
 :- include('core.pl').
-
+:- include('help.pl').
 
 % Membuat alias untuk command-command penting
 start :- start_game.
