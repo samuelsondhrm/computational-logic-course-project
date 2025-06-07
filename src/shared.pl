@@ -16,3 +16,4 @@
 :- dynamic(player_pokemon/1).
 :- dynamic(opponent_level/1).
 :- dynamic(next_pokemon_id/1).
+:- dynamic(interaction_completed/2).
