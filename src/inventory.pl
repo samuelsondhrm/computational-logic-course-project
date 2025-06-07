@@ -377,3 +377,34 @@ remove_item(Input) :-
         write(PokemonSpecies), write(' (ID:'), write(Input), write(') dilepas.'), nl  % PERBAIKI INI
     ;   write('Tidak ditemukan.'), nl
     ).
+
+set_party(IdParty, IdInventory) :-
+    % Cek Pokemon di party
+    (   party_pokemon(IdParty, _, _, _, _, _, _, _, _)
+    ->  % Cek Pokemon di inventory  
+        (   inventory_pokemon(IdInventory, _, _, _, _, _, _, _, _)
+        ->  % Keduanya ada - lakukan swap
+            do_swap(IdParty, IdInventory)
+        ;   % Pokemon inventory tidak ada
+            write('Gagal: Pokemon dengan ID '), write(IdInventory), 
+            write(' tidak ditemukan di inventory!'), nl,
+            fail
+        )
+    ;   % Pokemon party tidak ada
+        write('Gagal: Pokemon dengan ID '), write(IdParty), 
+        write(' tidak ditemukan di party!'), nl,
+        fail
+    ).
+
+do_swap(IdParty, IdInventory) :-
+    % Simpan data sementara
+    party_pokemon(IdParty, PartySpecies, PartyLevel, PartyHP, PartyMaxHP, PartyATK, PartyDEF, PartySkills, PartyEXP),
+    inventory_pokemon(IdInventory, InvSpecies, InvLevel, InvHP, InvMaxHP, InvATK, InvDEF, InvSkills, InvEXP),
+    
+    move_to_inventory(IdParty),
+    
+    move_to_party(IdInventory),
+    
+    write('Berhasil menukar Pokemon!'), nl,
+    write('Party: '), write(PartySpecies), write(' -> '), write(InvSpecies), nl,
+    write('Inventory: '), write(InvSpecies), write(' -> '), write(PartySpecies), nl.
