@@ -43,8 +43,10 @@ start_battle(Species, Level) :-
     choose_active_pokemon(PokemonID).
 
 show_available_party_pokemon :-
-    forall(party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, _, EXP),
-           format('- ID:~w ~w (Lv ~w) [HP: ~w/~w]~n', [ID, Species, Level, HP, MaxHP])).
+    forall(
+        (party_pokemon(ID, Species, Level, HP, MaxHP, _, _, _, _), HP > 0),
+        format('- ID:~w ~w (Lv ~w) [HP: ~w/~w]~n', [ID, Species, Level, HP, MaxHP])
+    ).
 
 % PLAYER ACTIONS
 choose_active_pokemon(ID) :-
@@ -200,19 +202,24 @@ print_battle_status :-
 
 % BATTLE MECHANICS
 battle_loop :-
-    print_battle_status,
-    show_action_menu,
-    read(Action),
-    handle_action(Action),
-    (   check_if_battle_over
-    ->  true  % Battle ended, exit loop
-    ;   enemy_turn,
-        (   check_if_battle_over
-        ->  true  % Battle ended after enemy turn
-        ;   battle_loop  % Continue battle
+    (in_battle(_) ->  % Only continue if still in battle
+        print_battle_status,
+        show_action_menu,
+        read(Action),
+        handle_action(Action),
+        (check_if_battle_over ->
+            true  % Battle ended, exit loop
+        ;   
+            enemy_turn,
+            (check_if_battle_over ->
+                true  % Battle ended after enemy turn
+            ;   
+                battle_loop  % Continue battle
+            )
         )
+    ;   
+        true  % Battle already ended, exit
     ).
-
 show_action_menu :-
     format('PILIH AKSI:~n',[]),
     format('1. Serang~n',[]),
@@ -439,103 +446,170 @@ check_battle_status :-
     ).
 
 check_active_pokemon_fainted :-
-    active_pokemon(player, PlayerPokemon),
-    pokemon_hp(PlayerPokemon, PlayerHP),
-    (   PlayerHP =< 0 ->
-        format('~w pingsan!~n', [PlayerPokemon]),
-        format('Game Over.~n'),
-        format('========= Pertarungan Selesai! =========~n'),
-        retractall(in_battle(_)),
-        retractall(active_pokemon(_, _)),
-        retractall(pokemon_hp(_, _)),
-        retractall(defending(_)),
-        retractall(current_player_party(_)),
-        retractall(current_active_pokemon(_)),
-        retractall(current_opponent(_)),
-        fail
+    active_pokemon(player, PlayerID),
+    pokemon_hp(PlayerID, PlayerHP),
+    (PlayerHP =< 0 ->
+        party_pokemon(PlayerID, Species, _, _, _, _, _, _, _),
+        format('~w pingsan!~n', [Species]),
+        
+        % Remove fainted Pokemon
+        retract(party_pokemon(PlayerID, _, _, _, _, _, _, _, _)),
+        retract(player_pokemon(PlayerID)),
+        format('~w telah dihapus dari party.~n', [Species]),
+        
+        % Check remaining Pokemon
+        findall([ID, Spec, Lvl, HP, MaxHP], 
+            (party_pokemon(ID, Spec, Lvl, HP, MaxHP, _, _, _, _), HP > 0), 
+            PartyPokemon),
+        
+        (PartyPokemon = [] ->
+            % No party Pokemon, check inventory
+            findall([ID, Spec, Lvl, HP, MaxHP], 
+                (inventory_pokemon(ID, Spec, Lvl, HP, MaxHP, _, _, _, _), HP > 0), 
+                InventoryPokemon),
+            
+            (InventoryPokemon = [] ->
+                % Game Over condition
+                write('Tidak ada Pokemon yang tersisa di party maupun inventory!'), nl,
+                write('Game Over.'), nl,
+                write('========= Pertarungan Selesai! ========='), nl,
+                end_battle,
+                retractall(in_battle(_)),  % Make sure to clear battle state
+                !,  % Cut to prevent backtracking
+                fail
+            ;   
+                % Show inventory Pokemon
+                write('Party kosong! Pilih Pokemon dari inventory:'), nl,
+                forall(
+                    member([ID, Spec, Lvl, HP, MaxHP], InventoryPokemon),
+                    format('ID:~w ~w (Lv ~w) [HP: ~w/~w]~n', [ID, Spec, Lvl, HP, MaxHP])
+                ),
+                repeat,
+                write('Masukkan ID Pokemon dari inventory: '),
+                read(NewID),
+                (member([NewID, _, _, _, _], InventoryPokemon) ->
+                    move_pokemon_to_party(NewID),
+                    !  % Cut after successful move
+                ;   
+                    write('ID Pokemon tidak valid! Pilih kembali.'), nl,
+                    fail
+                )
+            )
+        ;   
+            % Show party Pokemon
+            write('Pilih Pokemon untuk melanjutkan pertarungan:'), nl,
+            forall(
+                member([ID, Spec, Lvl, HP, MaxHP], PartyPokemon),
+                format('ID:~w ~w (Lv ~w) [HP: ~w/~w]~n', [ID, Spec, Lvl, HP, MaxHP])
+            ),
+            repeat,
+            write('Masukkan ID Pokemon: '),
+            read(NewID),
+            (member([NewID, NewSpecies, _, NewHP, _], PartyPokemon) ->
+                switch_active_pokemon(NewID, NewSpecies, NewHP),
+                !  % Cut after successful switch
+            ;   
+                write('ID Pokemon tidak valid! Pilih kembali.'), nl,
+                fail
+            )
+        )
     ;   true
     ).
-
 check_if_battle_over :-
-    active_pokemon(opponent, OpponentPokemon),
-    pokemon_hp(OpponentPokemon, OpponentHP),
-    (   OpponentHP =< 0 ->
-        format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
-       
-        % Give EXP to all party Pokemon
-        give_exp_to_party(OpponentPokemon),
-        format('========= Pertarungan Selesai! =========~n', []),
-       
-        % Offer capture opportunity after winning battle
-        offer_capture(OpponentPokemon),
-        end_battle,
-        true  % Battle ended
-    ;   active_pokemon(player, PlayerID),
-        pokemon_hp(PlayerID, PlayerHP),
-        (   PlayerHP =< 0 ->
-            party_pokemon(PlayerID, Species, _, _, _, _, _, _, _),
-            format('~w pingsan!~n', [Species]),
-            format('Game Over.~n', []),
-            format('========= Pertarungan Selesai! =========~n', []),
+    active_pokemon(player, PlayerID),
+    pokemon_hp(PlayerID, PlayerHP),
+    (PlayerHP =< 0 ->
+        check_active_pokemon_fainted
+    ;   
+        active_pokemon(opponent, OpponentPokemon),
+        pokemon_hp(OpponentPokemon, OpponentHP),
+        (OpponentHP =< 0 ->
+            format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
+            give_exp_to_party(OpponentPokemon),
+            nl,
+            offer_capture(OpponentPokemon),
+            write('========= Pertarungan Selesai! ========='), nl,
             end_battle,
-            true 
-        ;   fail  
+            !,
+            true
+        ;   
+            false
         )
     ).
+switch_active_pokemon(NewID, NewSpecies, NewHP) :-
+    retractall(active_pokemon(player, _)),
+    retractall(pokemon_hp(NewID, _)),
+    assertz(active_pokemon(player, NewID)),
+    assertz(pokemon_hp(NewID, NewHP)),
+    format('~w dikirim ke arena!~n', [NewSpecies]),
+    battle_loop.
+
+% Helper predicate for moving Pokemon from inventory to party
+move_pokemon_to_party(NewID) :-
+    inventory_pokemon(NewID, NewSpecies, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
+    retract(inventory_pokemon(NewID, NewSpecies, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    assertz(party_pokemon(NewID, NewSpecies, Level, HP, MaxHP, ATK, DEF, Skills, EXP)),
+    assertz(player_pokemon(NewID)),
+    retractall(active_pokemon(player, _)),
+    retractall(pokemon_hp(NewID, _)),
+    assertz(active_pokemon(player, NewID)),
+    assertz(pokemon_hp(NewID, HP)),
+    format('~w dipindahkan ke party dan dikirim ke arena!~n', [NewSpecies]),
+    battle_loop.
 
 % Add these new predicates to battle_mechanics.pl
 offer_capture(Pokemon) :-
-    format('~nApakah kamu ingin menangkap ~w? (y/n): ', [Pokemon]),
+    write('Apakah kamu ingin menangkap '), 
+    write(Pokemon), 
+    write('? (y/n): '),
     read(Choice),
     (Choice = y ->
         try_capture_pokemon_after_battle(Pokemon)
-    ; format('~w dibiarkan pergi.~n', [Pokemon])).
+    ;   
+        format('~w dibiarkan pergi.~n', [Pokemon])
+    ).
 
 try_capture_pokemon_after_battle(Pokemon) :-
-    % Check if player has pokeballs
-    (   inventory(pokeball, Count), Count > 0 ->
-        % Use a pokeball
+    (inventory(pokeball, Count), Count > 0 ->
         NewCount is Count - 1,
         retract(inventory(pokeball, Count)),
         assertz(inventory(pokeball, NewCount)),
         format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
         
-        % Get the next available ID
-        findall(ID, (party_pokemon(ID, _, _, _, _, _, _, _, _); inventory_pokemon(ID, _, _, _, _, _, _, _, _)), IDs),
+        % Get next ID
+        findall(ID, (party_pokemon(ID, _, _, _, _, _, _, _, _); 
+                    inventory_pokemon(ID, _, _, _, _, _, _, _, _)), IDs),
         (IDs = [] -> NextID = 1 ; max_list(IDs, MaxID), NextID is MaxID + 1),
         
-        % Get opponent's level and stats
+        % Get stats
         opponent_level(Level),
         pokemon_data(Pokemon, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
-        
-        % Calculate stats based on level
         MaxHP is BaseHP + (Level * 2),
         ATK is BaseATK + Level,
         DEF is BaseDEF + Level,
-        
-        % Get appropriate skills based on level
         get_skills_for_level(AllSkills, Level, Skills),
         
-        % Guaranteed capture after winning battle
         format('Berhasil menangkap ~w!~n', [Pokemon]),
         
-        % Try to add to party first, if full add to inventory
+        % Check party size
         findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
         length(PartyIDs, PartySize),
         
-        (   PartySize < 4 ->
-            % Add to party
+        (PartySize < 4 ->
             assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
             assertz(player_pokemon(NextID)),
             format('~w bergabung dengan party-mu dengan ID: ~w!~n', [Pokemon, NextID])
-        ;   % Add to inventory
+        ;   
             assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
             format('~w dikirim ke inventory dengan ID: ~w!~n', [Pokemon, NextID])
-        )
-    ;   % No pokeballs available
-        format('Tidak ada Pokeball! Tidak bisa menangkap ~w!~n', [Pokemon])
+        ),
+        !
+    ;   
+        write('Tidak ada Pokeball! Tidak bisa menangkap '), 
+        write(Pokemon), 
+        write('!'), 
+        nl
     ).
-
 calculate_capture_success(Rarity, Level, SuccessRate) :-
     base_catch_rate(Rarity, BaseRate),
     random(0, 36, RandomBonus),  % random(0, 36) gives 0-35
@@ -638,4 +712,5 @@ end_battle :-
     retractall(dot_effect(_, _, _, _)),
     retractall(atk_down(_, _)),
     retractall(paralyzed(_)),
-    retractall(sleeping(_, _)).
+    retractall(sleeping(_, _)),
+    !.
