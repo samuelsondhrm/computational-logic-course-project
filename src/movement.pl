@@ -1,6 +1,5 @@
 :- include('battle_mechanics.pl').
 
-
 /* FITUR TERSEDIA */
 % Menggerakkan Player ke kanan {moveRight.}
 % Menggerakkan Player ke kiri  {moveLeft.}
@@ -53,8 +52,10 @@ valid_move(X, Y) :- X >= 0, X =< 7, Y >= 0, Y =< 7.
 process_move(Direction) :-
     movement_left(Moves),
     (   Moves =< 0
-    ->  boss_fight
-    ;   move_player(Direction),
+    ->  write('Movement habis! Boss Fight dimulai!'), nl,
+        boss_fight  
+    ;   
+        move_player(Direction),
         heal_pokemon,
         write('HP Pokemon dipulihkan sebanyak 20% dari total max HP masing-masing.'), nl,
         player_position(X, Y),
@@ -65,7 +66,7 @@ process_move(Direction) :-
         ;   true
         )
     ).
-
+    
 /* HEAL MECHANICS */
 heal_pokemon :-
     % Party Pokemon
@@ -79,7 +80,6 @@ heal_pokemon :-
         heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, inventory)
     ).
 
-
 heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, Location) :-
     NewHP is min(MaxHP, HP + floor(MaxHP * 0.2)),
     (   Location = party ->
@@ -90,7 +90,6 @@ heal_single_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP, Locati
         assertz(inventory_pokemon(ID, Species, Level, NewHP, MaxHP, ATK, DEF, Skills, EXP))
     ).
 
-
 /* GRASS INTERACTION */
 handle_grass(X, Y) :-
     write('Kamu memasuki semak-semak!'), nl,
@@ -99,7 +98,7 @@ handle_grass(X, Y) :-
         format('Kamu menemukan ~w (Rarity: ~w, Level: ~d)!~n', [Species, Rarity, Level]),
         battle_options(Species, Rarity, Level, X, Y)
     ;   write('Sepertinya tidak ada tanda-tanda kehidupan disini...'), nl,
-        assertz(interaction_completed(X, Y))  % Tandai semak kosong untuk dihapus nanti
+        assertz(interaction_completed(X, Y))
     ).
 
 handle_common_pokemon(X, Y) :-
@@ -119,82 +118,43 @@ battle_options(Species, Rarity, Level, X, Y) :-
 
 process_choice(1, Species, _, Level, X, Y) :-
     start_battle(Species, Level),
-    (   check_if_battle_over
-    ->  assertz(interaction_completed(X, Y))  % Tandai untuk dihapus nanti
-    ;   true
-    ).
+    assertz(interaction_completed(X, Y)).
 
 process_choice(2, Species, Rarity, Level, X, Y) :-
-    catch_pokemon(Species, Rarity, Level, X, Y).
+    catch_pokemon(Species, Rarity, Level), 
+    assertz(interaction_completed(X, Y)). 
 
-process_choice(3, _, _, _, _, _) :-
-    write('Kamu memilih kabur! Cupu banget masa kabur, tambah satu kesalahan MAS!~n').
+process_choice(3, _, _, _, X, Y) :-
+    write('Kamu memilih kabur! Cupu banget masa kabur!'), nl,
+    assertz(interaction_completed(X, Y)). 
 
-/* CATCH MECHANICS */
-catch_pokemon(Species, Rarity, Level) :-
+catch_pokemon(Species, Rarity, Level) :- 
     (   inventory(pokeball, Count), Count > 0 ->
-        % Use a pokeball
+        % Use pokeball
         NewCount is Count - 1,
         retract(inventory(pokeball, Count)),
         assertz(inventory(pokeball, NewCount)),
         format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
         
-        % Calculate catch rate using formula from rumus.pl
+        % Calculate catch rate
         base_catch_rate(Rarity, BaseRate),
-        random(0, 36, RandomBonus),  % random(0, 36) gives 0-35
+        random(0, 36, RandomBonus),
         CatchRate is BaseRate + RandomBonus,
         random(0, 100, Roll),
-        format('Catch Rate: ~w%~n', [CatchRate]),
+        format('Catch Rate: ~w~n', [CatchRate]),  % PERBAIKI INI - tambah ~n
         
         (   Roll < CatchRate ->
-            format('Berhasil menangkap ~w!~n', [Species]),
-            add_to_inventory_caught(Species, Level)
-        ;   format('Gagal menangkap ~w!~n', [Species])
+            write('Berhasil menangkap '), write(Species), write('!'), nl,  % PERBAIKI INI
+            % SIMPLE ADD - Just call inventory.pl function
+            add_caught_pokemon(Species, Level)
+        ;   write('Gagal menangkap '), write(Species), write('! '), 
+            write(Species), write(' berhasil kabur!'), nl  % PERBAIKI INI
         )
     ;   write('Pokeball habis! Tidak bisa menangkap Pokemon!'), nl
     ).
-
-
-calculate_catch_rate(Rarity, CatchRate) :-
-    rarity_value(Rarity, Base),
-    random(0, 35, Rand),
-    CatchRate is Base + Rand,
-    format('Catch Rate: ~w~n', [CatchRate]).
-
-rarity_value(common, 40).
-rarity_value(rare, 30).
-rarity_value(epic, 25).
-rarity_value(legendary, 20).
-
-update_pokeball_count :-
-    inventory(pokeball, Count),
-    NewCount is Count - 1,
-    retract(inventory(pokeball, Count)),
-    assertz(inventory(pokeball, NewCount)).
-
-/* INVENTORY MANAGEMENT */
-add_to_inventory_caught(Species, Level) :-
-    pokemon_data(Species, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
-    MaxHP is BaseHP + (Level * 2),
-    ATK is BaseATK + Level,
-    DEF is BaseDEF + Level,
-    get_next_pokemon_id(ID),
-    get_skills_for_level(AllSkills, Level, Skills),
-	findall(Qty, inventory(_, Qty), InvRes),
-    sum_list(InvRes, ItemCount),
-    findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
-    length(InvPkmnRes, InvPkmnCount),
-	InvTotal is ItemCount + InvPkmnCount,
-	(InvTotal < 40 ->
-		assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-		format('~w assigned ID: ~w~n', [Species, ID]) ;
-		handle_full_inventory(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
-	).
     
-
 /* MOVE COMMANDS */
 moveRight :- process_move(right).
 moveLeft :- process_move(left).
 moveUp :- process_move(up).
 moveDown :- process_move(down).
-	

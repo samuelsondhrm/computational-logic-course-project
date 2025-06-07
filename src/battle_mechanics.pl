@@ -103,6 +103,7 @@ apply_chance_effect(chance_effect(Chance, Effect), Target, Source, Skill) :-
     ; 
         format('Efek ~w gagal diaktifkan.~n', [Skill])
     ).
+
 apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
     active_pokemon(player, PlayerID),
     pokemon_hp(PlayerID, CurrentHP),
@@ -117,12 +118,15 @@ apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
 apply_effect(dot(Damage, Turns), Target, _, Skill) :-
     assertz(dot_effect(Target, Damage, Turns, Skill)),
     format('~w terkena damage over time ~w damage selama ~w turn!~n', [Target, Damage, Turns]).
+
 apply_effect(atk_down(Amount), Target, _, _) :-
     assertz(atk_down(Target, Amount)),
     format('~w kehilangan ~w ATK!~n', [Target, Amount]).
+
 apply_effect(paralyze, Target, _, _) :-
     assertz(paralyzed(Target)),
     format('~w terkena paralysis!~n', [Target]).
+
 process_turn_effects(PokemonID) :-
     % Efek DoT
     forall(dot_effect(PokemonID, Damage, TurnsLeft, Skill),
@@ -515,27 +519,42 @@ check_active_pokemon_fainted :-
         )
     ;   true
     ).
+
 check_if_battle_over :-
     active_pokemon(player, PlayerID),
     pokemon_hp(PlayerID, PlayerHP),
-    (PlayerHP =< 0 ->
+    (   PlayerHP =< 0 ->
         check_active_pokemon_fainted
-    ;   
-        active_pokemon(opponent, OpponentPokemon),
+    ;   active_pokemon(opponent, OpponentPokemon),
         pokemon_hp(OpponentPokemon, OpponentHP),
-        (OpponentHP =< 0 ->
+        (   OpponentHP =< 0 ->
             format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
-            give_exp_to_party(OpponentPokemon),
-            nl,
-            offer_capture(OpponentPokemon),
-            write('========= Pertarungan Selesai! ========='), nl,
-            end_battle,
-            !,
-            true
-        ;   
-            false
+            (   OpponentPokemon = mewtwo
+            ->  % Boss defeated - END GAME
+                show_victory_screen,
+                end_game
+            ;   % Regular Pokemon
+                give_exp_to_party(OpponentPokemon),
+                nl,
+                offer_capture(OpponentPokemon),
+                write('========= Pertarungan Selesai! ========='), nl,
+                end_battle,
+                !,
+                true
+            )
+        ;   false
         )
     ).
+
+show_final_stats :-
+    findall(ID, party_pokemon(ID, _, _, _, _, _, _, _, _), PartyIDs),
+    length(PartyIDs, PartyCount),
+    format('Total Pokemon di party: ~w~n', [PartyCount]).
+
+end_game :-
+    write('Permainan selesai!'), nl,
+    halt.
+
 switch_active_pokemon(NewID, NewSpecies, NewHP) :-
     retractall(active_pokemon(player, _)),
     retractall(pokemon_hp(NewID, _)),
@@ -562,61 +581,49 @@ offer_capture(Pokemon) :-
     write(Pokemon), 
     write('? (y/n): '),
     read(Choice),
-    (Choice = y ->
-        try_capture_pokemon_after_battle(Pokemon)
-    ;   
-        format('~w dibiarkan pergi.~n', [Pokemon])
+    (   Choice = y ->
+        capture(Pokemon)
+    ;   format('~w dibiarkan pergi.~n', [Pokemon])
     ).
 
-try_capture_pokemon_after_battle(Pokemon) :-
-    (inventory(pokeball, Count), Count > 0 ->
+capture(Pokemon) :-
+    (   inventory(pokeball, Count), Count > 0 ->
         NewCount is Count - 1,
         retract(inventory(pokeball, Count)),
         assertz(inventory(pokeball, NewCount)),
         format('Menggunakan Pokeball! Tersisa: ~w~n', [NewCount]),
-        
-        % Get next ID
-        findall(ID, (party_pokemon(ID, _, _, _, _, _, _, _, _); 
-                    inventory_pokemon(ID, _, _, _, _, _, _, _, _)), IDs),
-        (IDs = [] -> NextID = 1 ; max_list(IDs, MaxID), NextID is MaxID + 1),
-        
-        % Get stats
-        opponent_level(Level),
-        pokemon_data(Pokemon, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
-        MaxHP is BaseHP + (Level * 2),
-        ATK is BaseATK + Level,
-        DEF is BaseDEF + Level,
-        get_skills_for_level(AllSkills, Level, Skills),
-        
         format('Berhasil menangkap ~w!~n', [Pokemon]),
-        
-        % Check party size
-        findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
-        length(PartyIDs, PartySize),
-		findall(Qty, inventory(_, Qty), InvRes),
-		sum_list(InvRes, ItemCount),
-		findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
-		length(InvPkmnRes, InvPkmnCount),
-		InvTotal is ItemCount + InvPkmnCount,
-        
-        (PartySize < 4 ->
-            assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-            assertz(player_pokemon(NextID)),
-            format('~w bergabung dengan party-mu dengan ID: ~w!~n', [Pokemon, NextID])
-        ;   
-			(InvTotal < 40 ->
-				assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-				format('~w dikirim ke inventory dengan ID: ~w!~n', [Pokemon, NextID]) ;
-				handle_full_inventory(NextID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
-			)
-        ),
-        !
-    ;   
-        write('Tidak ada Pokeball! Tidak bisa menangkap '), 
-        write(Pokemon), 
-        write('!'), 
-        nl
+        add_captured_pokemon(Pokemon)
+    ;   write('Tidak ada Pokeball! Tidak bisa menangkap Pokemon!'), nl
     ).
+
+add_captured_pokemon(Pokemon) :-
+    get_next_pokemon_id(NextID),
+    opponent_level(Level),
+    pokemon_data(Pokemon, _, _, [BaseHP, BaseATK, BaseDEF], AllSkills, _),
+    MaxHP is BaseHP + (Level * 2),
+    ATK is BaseATK + Level,
+    DEF is BaseDEF + Level,
+    get_skills_for_level(AllSkills, Level, Skills),
+    
+    % Check party space first
+    findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
+    length(PartyIDs, PartySize),
+    
+    (   PartySize < 4 ->
+        assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+        assertz(player_pokemon(NextID)),
+        format('~w bergabung dengan party-mu dengan ID: ~w!~n', [Pokemon, NextID])
+    ;   % Try inventory
+        calculate_inventory_usage(ItemCount, PokemonCount),
+        TotalUsed is ItemCount + PokemonCount,
+        (   TotalUsed < 40 ->
+            assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+            format('~w dikirim ke inventory dengan ID: ~w!~n', [Pokemon, NextID])
+        ;   format('Inventory penuh! ~w dibiarkan pergi.~n', [Pokemon])
+        )
+    ).
+
 
 calculate_capture_success(Rarity, Level, SuccessRate) :-
     base_catch_rate(Rarity, BaseRate),
@@ -710,8 +717,10 @@ show_battle_result(lose, Pokemon) :-
     format('================================================~n~n',[]).
 
 boss_fight :-
-    start_battle(mewtwo, 20),
-    end_game.  % Akhiri permainan setelah pertarungan selesai
+    write('Mewtwo, Pokemon Legendaris muncul!'), nl,
+    write('Ini adalah pertarungan terakhir!'), nl,
+    nl,
+    start_battle(mewtwo, 20).  % Akhiri permainan setelah pertarungan selesai
 
 boss_turn :-
     (   can_use_skill(mewtwo)
@@ -768,18 +777,23 @@ apply_effect(Effect, Target, Source, Skill) :-
         )
     ).
 
+show_victory_screen :-
+    nl,
+    write('================================================'), nl,
+    write('              SELAMAT!                          '), nl,
+    write('================================================'), nl,
+    write('Anda telah mengalahkan Mewtwo!'), nl,
+    write('================================================'), nl.
+
+show_defeat_screen :-
+    nl,
+    write('================================================'), nl,
+    write('              GAME OVER                         '), nl,
+    write('================================================'), nl,
+    write('Semua Pokemon pingsan...'), nl,
+    write('================================================'), nl.
+    
 end_battle :-
-    active_pokemon(opponent, OpponentPokemon),
-    pokemon_hp(OpponentPokemon, OpponentHP),
-    active_pokemon(player, PlayerID),
-    pokemon_hp(PlayerID, PlayerHP),
-    (   OpponentHP =< 0
-    ->  assertz(game_result(win)),
-        format('Kamu menang melawan Mewtwo!~n')
-    ;   PlayerHP =< 0
-    ->  assertz(game_result(lose)),
-        format('Kamu kalah melawan Mewtwo.~n')
-    ),
     retractall(in_battle(_)),
     retractall(active_pokemon(_, _)),
     retractall(pokemon_hp(_, _)),
