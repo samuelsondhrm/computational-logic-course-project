@@ -198,3 +198,104 @@ transfer_pokemon :-
 			format('Pokemon dengan ID ~w tidak ditemukan!~n', [TargetID])
 		)
 	).
+
+handle_full_inventory(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills) :-
+	write('Inventory sudah penuh!'), nl,
+	write('Apakah Anda ingin membebaskan slot? [y/n]'), nl,
+	read(Choice),
+	(Choice = y ->
+		write('===== Party ====='), nl,
+		show_party,
+		write('=== Inventory ==='), nl,
+		show_inventory,
+		handle_full_inventory_direct(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills) ;
+		format('~w dibiarkan pergi.~n', [Species])
+	).
+
+handle_full_inventory_direct(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills) :-
+	write('Tuliskan nama item atau ID Pokemon yang akan dibebaskan: '),
+	read(Input),
+	(inventory(Input, Qty) ->
+		NewQty is Qty - 1,
+		retract(inventory(Input, Qty)),
+		format('~w dibuang.~n', [Input]),
+		(NewQty > 0 ->
+			assertz(inventory(Input, NewQty)) ;
+			true
+		) ;
+		true
+	),
+	(inventory_pokemon(Input, Species1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1, EXP1) ->
+		retract(inventory_pokemon(Input, Species1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1, EXP1)),
+		format('~w dilepaskan.~n', [Species1]) ;
+		true
+	),
+	(party_pokemon(Input, Species2, Level2, HP2, MaxHP2, ATK2, DEF2, Skills2, EXP2) ->
+		retract(party_pokemon(Input, Species2, Level2, HP2, MaxHP2, ATK2, DEF2, Skills2, EXP2)),
+		format('~w dilepaskan.~n', [Species2]) ;
+		true
+	),
+	findall(Qty, inventory(_, Qty), InvRes),
+	sum_list(InvRes, ItemCount),
+	findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
+	length(InvPkmnRes, InvPkmnCount),
+	InvTotal is ItemCount + InvPkmnCount,
+	findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
+    length(PartyIDs, PartySize),
+	(InvTotal < 40 ->
+		assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+		format('~w bergabung dengan party-mu dengan ID: ~w!~n', [Species, ID]) ;
+		(PartySize < 4 ->
+			assertz(party_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+			format('~w dikirim ke inventory dengan ID: ~w!~n', [Species, ID]) ;
+			handle_full_inventory_direct(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
+		)
+	).
+
+handle_full_inventory(Item, Qty) :-
+	write('Inventory sudah penuh!'), nl,
+	write('Apakah Anda ingin membebaskan slot? [y/n]'), nl,
+	read(Choice),
+	(Choice = y ->
+		write('===== Party ====='), nl,
+		show_party,
+		write('=== Inventory ==='), nl,
+		show_inventory,
+		handle_full_inventory_direct(Item, Qty) ;
+		format('~w ~w dibuang.~n', [Qty, Item])
+	).
+
+handle_full_inventory_direct(Item, Qty) :-
+	write('Tuliskan nama item atau ID Pokemon yang akan dibebaskan: '),
+	read(Input),
+	(inventory(Input, Qty1) ->
+		NewQty is Qty1 - 1,
+		retract(inventory(Input, Qty1)),
+		format('~w dibuang.~n', [Input]),
+		(NewQty > 0 ->
+			assertz(inventory(Input, NewQty)) ;
+			true
+		) ;
+		true
+	),
+	(inventory_pokemon(Input, Species1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1, EXP1) ->
+		retract(inventory_pokemon(Input, Species1, Level1, HP1, MaxHP1, ATK1, DEF1, Skills1, EXP1)),
+		format('~w dibiarkan pergi.~n', [Species1]) ;
+		true
+	),
+	findall(Qty2, inventory(_, Qty2), InvRes),
+	sum_list(InvRes, ItemCount),
+	findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
+	length(InvPkmnRes, InvPkmnCount),
+	FreeInv is 40 - ItemCount - InvPkmnCount,
+	(FreeInv >= Qty ->
+		(inventory(Item, Qty3) ->
+			retract(inventory(Item, Qty3)),
+			FinalQty is Qty3 + Qty,
+			assertz(inventory(Item, FinalQty)) ;
+			assertz(inventory(Item, Qty))
+		),
+		format('~w ~w dimasukkan ke dalam inventory!~n', [Qty, Item]), nl ;
+		format('~w ~w tidak dapat dimasukkan ke dalam inventory!~n', [Qty, Item]), nl,
+		handle_full_inventory_direct(Item, Qty)
+	).

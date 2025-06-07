@@ -182,8 +182,17 @@ add_to_inventory_caught(Species, Level) :-
     DEF is BaseDEF + Level,
     get_next_pokemon_id(ID),
     get_skills_for_level(AllSkills, Level, Skills),
-    assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-    format('~w assigned ID: ~w~n', [Species, ID]).
+	findall(Qty, inventory(_, Qty), InvRes),
+    sum_list(InvRes, ItemCount),
+    findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
+    length(InvPkmnRes, InvPkmnCount),
+	InvTotal is ItemCount + InvPkmnCount,
+	(InvTotal < 40 ->
+		assertz(inventory_pokemon(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+		format('~w assigned ID: ~w~n', [Species, ID]) ;
+		handle_full_inventory(ID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
+	).
+    
 
 /* MOVE COMMANDS */
 moveRight :- process_move(right).

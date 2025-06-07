@@ -594,14 +594,22 @@ try_capture_pokemon_after_battle(Pokemon) :-
         % Check party size
         findall(PartyID, party_pokemon(PartyID, _, _, _, _, _, _, _, _), PartyIDs),
         length(PartyIDs, PartySize),
+		findall(Qty, inventory(_, Qty), InvRes),
+		sum_list(InvRes, ItemCount),
+		findall(D, inventory_pokemon(D, _, _, _, _, _, _, _, _), InvPkmnRes),
+		length(InvPkmnRes, InvPkmnCount),
+		InvTotal is ItemCount + InvPkmnCount,
         
         (PartySize < 4 ->
             assertz(party_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
             assertz(player_pokemon(NextID)),
             format('~w bergabung dengan party-mu dengan ID: ~w!~n', [Pokemon, NextID])
         ;   
-            assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
-            format('~w dikirim ke inventory dengan ID: ~w!~n', [Pokemon, NextID])
+			(InvTotal < 40 ->
+				assertz(inventory_pokemon(NextID, Pokemon, Level, MaxHP, MaxHP, ATK, DEF, Skills, 0)),
+				format('~w dikirim ke inventory dengan ID: ~w!~n', [Pokemon, NextID]) ;
+				handle_full_inventory(NextID, Species, Level, MaxHP, MaxHP, ATK, DEF, Skills)
+			)
         ),
         !
     ;   
