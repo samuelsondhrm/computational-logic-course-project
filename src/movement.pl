@@ -1,4 +1,5 @@
 :- include('battle_mechanics.pl').
+:- include('bossFight.pl').
 
 /* FITUR TERSEDIA */
 % Menggerakkan Player ke kanan {moveRight.}
@@ -50,11 +51,9 @@ valid_move(X, Y) :- X >= 0, X =< 7, Y >= 0, Y =< 7.
 
 /* CORE MOVEMENT MECHANICS */
 process_move(Direction) :-
-    % Cek sisa movement
     movement_left(Moves),
     (   Moves =< 0
-    ->  write('Permainan selesai! Kamu kehabisan move.'), nl,
-        fail  % Nanti disesuaikan dengan logika EndGame jika ada
+    ->  boss_fight
     ;   move_player(Direction),
         heal_pokemon,
         write('HP Pokemon dipulihkan sebanyak 20% dari total max HP masing-masing.'), nl,
