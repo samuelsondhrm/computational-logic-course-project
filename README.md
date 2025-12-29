@@ -18,7 +18,7 @@ src/
 ├── movement.pl          # System pergerakan dan interaksi peta
 ├── battle_mechanics.pl  # System battle dan skill mechanics
 ├── inventory.pl         # System inventory dan Pokemon management
-└── map.pl              # Generator dan display peta game
+└── map.pl               # Generator dan display peta game
 ```
 
 ## Cara Menjalankan
