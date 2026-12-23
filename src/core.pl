@@ -49,7 +49,7 @@ pokemon_data(pikachu, rare, electric, [30, 16, 10], [thunder_shock, quick_attack
 pokemon_data(geodude, rare, rock, [30, 20, 25], [tackle, rock_throw], none).
 pokemon_data(snorlax, epic, normal, [70, 30, 20], [tackle, rest], none).
 pokemon_data(articuno, legendary, ice, [60, 28, 35], [gust, ice_shard], none).
-pokemon_data(mewtwo, legendary, pyschic, [250, 300, 250], [pyschic_blast, mind_shock], none). % asumsi bos memakai battle_mechanics.pl
+pokemon_data(mewtwo, legendary, psychic, [250, 300, 250], [psychic_blast, mind_shock], none). % asumsi bos memakai battle_mechanics.pl
 
 % Format: skill_data(SkillName, Type, Power, BonusEffect)
 skill_data(tackle, normal, 35, none).

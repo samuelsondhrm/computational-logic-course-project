@@ -792,7 +792,8 @@ can_use_skill(Pokemon) :-
 
 use_boss_skill :-
     active_pokemon(opponent, mewtwo),
-    pokemon_data(mewtwo, _, _, _, Skills, _),
+    pokemon_data(mewtwo, _, _, _, AllSkills, _),
+    findall(S, (member(S, AllSkills), \+ skill_cooldown(S, _)), Skills),
     random_member(Skill, Skills),
     skill_data(Skill, _, Power, Effect),
     (   Effect = area_damage(Cooldown)
