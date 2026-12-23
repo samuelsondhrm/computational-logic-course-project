@@ -578,6 +578,7 @@ check_if_battle_over :-
                 show_victory_screen,
                 end_game
             ;   % Regular Pokemon
+                sync_hp_to_party,
                 give_exp_to_party(OpponentPokemon),
                 nl,
                 offer_capture(OpponentPokemon),
