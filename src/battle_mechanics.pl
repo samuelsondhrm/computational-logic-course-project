@@ -3,6 +3,9 @@ show_border :- format('================================================~n', []).
 show_divider :- format('------------------------------------------------~n', []).
 
 % BATTLE INITIALIZATION
+start_battle(_, _) :-
+    \+ party_pokemon(_, _, _, _, _, _, _, _, _), !,
+    write('Tidak ada Pokemon di party! Pertarungan tidak bisa dimulai.'), nl.
 start_battle(Species, Level) :-
 	retractall(active_pokemon(_, _)),
     retractall(pokemon_hp(_, _)),
