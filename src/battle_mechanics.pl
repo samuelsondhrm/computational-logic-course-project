@@ -432,11 +432,12 @@ handle_opponent_attack_skill(OpponentPokemon, Skill, Power) :-
     format('HP ~w tersisa: ~w~n', [PlayerSpecies, NewPlayerHP]).
 skill_opponent :-
     active_pokemon(opponent, OpponentPokemon),
-    pokemon_data(OpponentPokemon, _, _, _, Skills, _),
+    pokemon_data(OpponentPokemon, _, _, _, AllSkills, _),
+    opponent_level(Level),
+    get_skills_for_level(AllSkills, Level, Skills),
     length(Skills, NumSkills),
     (   NumSkills > 0 ->
-        random(1, NumSkills, SkillIndex),
-        nth1(SkillIndex, Skills, Skill),
+        random_member(Skill, Skills),
         skill_data(Skill, _, Power, Effect),
         (Effect = [heal(Percent), sleep(Turns)] ->
             % Handle healing for opponent
