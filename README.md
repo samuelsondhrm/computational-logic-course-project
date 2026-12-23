@@ -2,7 +2,7 @@
 
 A text adventure in GNU Prolog where you explore a map, battle wild Pokemon and catch them for your party.
 
-<p align="center"><img src="doc/preview.gif" alt="Choosing two starters, walking on the 8x8 map, winning a battle against a wild Pidgey and catching it" width="860"></p>
+<p align="center"><img src="doc/preview.gif" alt="Choosing two starters, walking on the 8x8 map, winning a turn-based battle against a wild Charmander and catching it" width="860"></p>
 
 ## Deskripsi
 Program Pokemon Adventure Game yang diimplementasikan menggunakan bahasa pemrograman Prolog. Game ini memungkinkan pemain untuk:
