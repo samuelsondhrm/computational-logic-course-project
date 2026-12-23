@@ -361,7 +361,7 @@ ask_to_make_space(Species, Level) :-
         show_inventory,
         write('Tulis nama item atau ID Pokemon yang mau dibuang: '),
         read(Input),
-        simple_remove(Input),
+        remove_item(Input),
         add_caught_pokemon(Species, Level)
     ;   write(Species), write(' dibiarkan pergi karena inventory penuh.'), nl  % PERBAIKI INI
     ).
