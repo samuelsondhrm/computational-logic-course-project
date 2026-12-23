@@ -800,19 +800,27 @@ use_boss_skill :-
     ->  assertz(skill_cooldown(Skill, Cooldown)),
         apply_area_damage(Power)
     ;   active_pokemon(player, PlayerID),
-        update_player_hp(PlayerID, Power),
+        boss_damage(PlayerID, Power, Damage),
+        update_player_hp(PlayerID, Damage),
         format('Mewtwo menggunakan ~w!~n', [Skill]),
-        format('Damage: ~w~n', [Power]),
+        format('Damage: ~w~n', [Damage]),
         apply_chance_effect(Effect, PlayerID, mewtwo, Skill)
     ).
 
 apply_area_damage(Power) :-
     findall(PlayerID, active_pokemon(player, PlayerID), PlayerIDs),
     forall(member(PlayerID, PlayerIDs),
-           (   update_player_hp(PlayerID, Power),
+           (   boss_damage(PlayerID, Power, Damage),
+               update_player_hp(PlayerID, Damage),
                party_pokemon(PlayerID, Species, _, _, _, _, _, _, _),
-               format('Mewtwo menyerang ~w dengan Mind Shock! Damage: ~w~n', [Species, Power])
+               format('Mewtwo menyerang ~w dengan Mind Shock! Damage: ~w~n', [Species, Damage])
            )).
+
+boss_damage(PlayerID, Power, Damage) :-
+    (   retract(defending(PlayerID))
+    ->  Damage is floor(Power * 0.7)
+    ;   Damage = Power
+    ).
 
 show_victory_screen :-
     nl,
