@@ -91,17 +91,11 @@ use_skill_action(Species, Skill, Power) :-
     ;   % Efek damage dll.
         active_pokemon(opponent, OpponentP),
 		active_pokemon(player, PlayerID),
-		party_pokemon(PlayerID, _, _, _, _, ATK, _, _, _),
-		pokemon_data(OpponentP, _, _, [_,_,BaseDEF], _, _),
 		type_mod(PlayerID, OpponentP, 1, TypeMod),
-		(   opponent_level(OpponentLevel)
-		->  DEF is BaseDEF + OpponentLevel
-		;   DEF is BaseDEF + 5  % fallback
-		),
 		(   defending(opponent) 
-			-> Damage is max(1, floor((Power * ATK - DEF) * 0.7 * TypeMod)),
+			-> Damage is max(1, floor(Power * 0.7 * TypeMod)),
 			retract(defending(opponent))
-			;  Damage is max(1, (Power * ATK - DEF) * TypeMod)
+			;  Damage is max(1, floor(Power * 1.0 * TypeMod))
 		),
         update_opponent_hp(OpponentP, Damage),
         format('~w menggunakan ~w!~n', [Species, Skill]),
@@ -423,18 +417,12 @@ defend_opponent :-
     
 handle_opponent_attack_skill(OpponentPokemon, Skill, Power) :-
     active_pokemon(player, PlayerID),
-	party_pokemon(PlayerID, _, _, _, _, _, DEF, _, _),
     pokemon_hp(PlayerID, PlayerHP),
-	pokemon_data(OpponentPokemon, _, _, [_,BaseOATK,_], _, _),
 	type_mod(PlayerID, OpponentPokemon, 2, TypeMod),
-    (   opponent_level(OpponentLevel)
-    ->  ATK is BaseOATK + OpponentLevel
-    ;   ATK is BaseOATK + 5  % fallback
-    ),
 	(   defending(PlayerID)
-        -> Damage is max(1, floor((Power * ATK - DEF) * 0.7 * TypeMod)),
+        -> Damage is max(1, floor(Power * 0.7 * TypeMod)),
            retract(defending(PlayerID))
-        ;  Damage is max(1, (Power * ATK - DEF) * TypeMod)
+        ;  Damage is max(1, floor(Power * 1.0 * TypeMod))
     ),
     NewPlayerHP is PlayerHP - Damage,
     retractall(pokemon_hp(PlayerID, _)),
