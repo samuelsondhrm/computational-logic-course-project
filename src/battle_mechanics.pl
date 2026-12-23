@@ -126,7 +126,7 @@ apply_chance_effect([heal(Percent), sleep(Turns)], _, Source, _) :-
 
 apply_effect(Effect, Target, Source, Skill) :-
     (   Target = mewtwo
-    ->  format('Mewtwo immune terhadap efek status!~n')
+    ->  format('Mewtwo immune terhadap efek status!~n', [])
     ;   (   Effect = dot(Damage, Turns)
         ->  assertz(dot_effect(Target, Damage, Turns, Skill)),
             format('~w terkena efek damage berkelanjutan!~n', [Target])
@@ -487,7 +487,7 @@ check_battle_status :-
     pokemon_hp(OpponentPokemon, OpponentHP),
     (   OpponentHP =< 0 ->
         format('Kamu mengalahkan ~w!~n', [OpponentPokemon]),
-        format('========= Pertarungan Selesai! =========~n'),
+        format('========= Pertarungan Selesai! =========~n', []),
         retractall(in_battle(_)),
         retractall(active_pokemon(opponent, _)),
         retractall(pokemon_hp(OpponentPokemon, _)),
