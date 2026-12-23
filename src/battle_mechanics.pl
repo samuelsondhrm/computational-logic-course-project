@@ -249,7 +249,9 @@ handle_action(2) :- !, defend.
 handle_action(3) :- !, use_skill.
 handle_action(_) :- 
     format('Input tidak valid!~n',[]),
-    battle_loop.
+    show_action_menu,
+    read(Action),
+    handle_action(Action).
 
 attack :-
     get_combatants(PlayerID, OpponentP),
