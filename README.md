@@ -1,4 +1,8 @@
-# Tugas Besar IF1221 Logika Komputasional
+# Pokemon Adventure in Prolog
+
+A text adventure in GNU Prolog where you explore a map, battle wild Pokemon and catch them for your party.
+
+<p align="center"><img src="doc/preview.gif" alt="Choosing two starters, walking on the 8x8 map, winning a battle against a wild Pidgey and catching it" width="860"></p>
 
 ## Deskripsi
 Program Pokemon Adventure Game yang diimplementasikan menggunakan bahasa pemrograman Prolog. Game ini memungkinkan pemain untuk:
@@ -57,6 +61,8 @@ src/
 - **Party Management**: Maksimal 4 Pokemon aktif di party
 
 ## Authors
+
+Course project for IF1221 Computational Logic, ITB.
 
 | Nama                            | NIM      |
 | ------------------------------- | -------- |
