@@ -296,7 +296,7 @@ calculate_damage(PlayerID, OpponentP, Damage) :-
     (   defending(opponent) 
         -> Damage is max(1, floor((ATK - DEF) * 0.7 * TypeMod)),
            retract(defending(opponent))
-        ;  Damage is max(1, (ATK - DEF) * TypeMod)
+        ;  Damage is max(1, floor((ATK - DEF) * 1.0 * TypeMod))
     ).
 
 update_opponent_hp(OpponentP, Damage) :-
@@ -406,7 +406,7 @@ calculate_enemy_damage(OpponentP, PlayerID, Damage) :-
     (   defending(PlayerID)
         -> Damage is max(1, floor((ATK - DEF) * 0.7 * TypeMod)),
            retract(defending(PlayerID))
-        ;  Damage is max(1, (ATK - DEF) * TypeMod)
+        ;  Damage is max(1, floor((ATK - DEF) * 1.0 * TypeMod))
     ).
 
 defend_opponent :-
