@@ -42,27 +42,24 @@ choose_active_pokemon(ID) :-
     ( \+ in_battle(_) ->
         write('Error: Belum memulai pertarungan! Gunakan start_battle terlebih dahulu.'), nl,
         fail
-    ; true ),
-    ( \+ integer(ID) ->
+    ; \+ integer(ID) ->
         write('Error: ID harus berupa angka!'), nl,
         retry_pokemon_selection
-    ; true ),
-    ( \+ player_pokemon(ID) ->
+    ; \+ player_pokemon(ID) ->
         write('Error: Pokemon dengan ID tersebut tidak ada di tim kamu!'), nl,
         retry_pokemon_selection
-    ; true ),
-    ( \+ party_pokemon(ID, _, _, _, _, _, _, _, _) ->
+    ; \+ party_pokemon(ID, _, _, _, _, _, _, _, _) ->
         write('Error: Pokemon dengan ID tersebut tidak ada di party!'), nl,
         retry_pokemon_selection
-    ; true ),
-    
-    party_pokemon(ID, Species, Level, HP, MaxHP, ATK, DEF, Skills, EXP),
-    (   HP =< 0 ->
+    ; party_pokemon(ID, Species, _, HP, _, _, _, _, _),
+      HP =< 0 ->
         format('Error: ~w (ID:~w) sudah pingsan! Pilih Pokemon lain.~n', [Species, ID]),
         retry_pokemon_selection
-    ;   true
-    ),
-    
+    ; send_to_arena(ID)
+    ).
+
+send_to_arena(ID) :-
+    party_pokemon(ID, Species, _, HP, _, _, _, _, _),
     retractall(active_pokemon(player, _)),
     retractall(pokemon_hp(ID, _)), % Clear data
     retractall(current_player_party(_)),
