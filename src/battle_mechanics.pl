@@ -213,15 +213,14 @@ print_battle_status :-
 
 % BATTLE MECHANICS
 decrement_cooldowns :-
-	(skill_cooldown(_, _) ->
-		forall(skill_cooldown(Skill, TurnsLeft),
+	forall(skill_cooldown(Skill, TurnsLeft),
             (   NewTurns is TurnsLeft - 1,
                 (   NewTurns =< 0
                 ->  retract(skill_cooldown(Skill, TurnsLeft))
                 ;   retract(skill_cooldown(Skill, TurnsLeft)),
                     assertz(skill_cooldown(Skill, NewTurns))
                 )
-    ))).
+    )).
 
 battle_loop :-
     (in_battle(_) ->  % Only continue if still in battle
@@ -251,9 +250,9 @@ show_action_menu :-
     format('3. Gunakan Skill~n',[]),
     format('Masukkan pilihan (1-3): ',[]).
 
-handle_action(1) :- attack.
-handle_action(2) :- defend.
-handle_action(3) :- use_skill.
+handle_action(1) :- !, attack.
+handle_action(2) :- !, defend.
+handle_action(3) :- !, use_skill.
 handle_action(_) :- 
     format('Input tidak valid!~n',[]),
     battle_loop.
